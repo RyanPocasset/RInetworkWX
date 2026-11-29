@@ -1,2 +1,3 @@
 run_date,window_end,ghcnd_version,ri_total,ri_active,ri_active_prcp,ri_active_temp,cocorahs_active,temp_ge200,pct_land_gt10_temp,max_gap_km,max_gap_town,dem_land_in_ghcnd,unlisted_n
 2026-11-18,2026-11-13,3.35-upd-2026111517,247,111,110,10,98,2,51,30.3,Little Compton,11,2
+2026-11-29,2026-11-25,3.35-upd-2026112618,247,110,109,10,98,2,51,30.3,Little Compton,11,2
