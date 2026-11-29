@@ -1,0 +1,211 @@
+<meta name='dash-one-writer'>
+<link rel='stylesheet' href='style.css'>
+<div class='ri'>
+  <header class='ri-head' id='overview'>
+    <h1 class='ri-title'>Rhode Island weather station network</h1>
+    <p class='ri-lede' id='lede'><b data-draw='kpi' data-source='kpi' data-field='ri_active' data-row='0'>—</b> of the <b data-draw='kpi' data-source='kpi' data-field='ri_total' data-row='0'>—</b> Rhode Island stations in GHCN-Daily reported in the last 60 days. Only <b data-draw='kpi' data-source='kpi' data-field='ri_active_temp' data-row='0'>—</b> of them measure temperature, and <b><span data-draw='kpi' data-source='kpi' data-field='pct_land_gt10_temp' data-row='0'>—</span>%</b> of the state’s land is more than 10 km from one.</p>
+    <p class='ri-meta'>Prototype for RIDEM’s climatology program, prepared by Ryan Healey, Pocasset Pokanoket Land Trust. NOAA NCEI GHCN-Daily <span data-draw='kpi' data-source='kpi' data-field='ghcnd_version' data-row='0'>—</span>, data through <span data-draw='kpi' data-source='kpi' data-field='window_end' data-row='0'>—</span>.</p>
+  </header>
+
+  <div class='ri-tiles' id='tiles'>
+    <div class='ri-tile' id='tile-stations'>
+      <div class='ri-tile-label'>Stations in GHCN-Daily</div>
+      <div class='ri-tile-value' data-draw='kpi' data-source='kpi' data-field='ri_total' data-row='0'>—</div>
+      <div class='ri-tile-sub'>All time · <span data-draw='kpi' data-source='kpi' data-field='ri_active' data-row='0'>—</span> active in the last 60 days</div>
+    </div>
+    <div class='ri-tile' id='tile-prcp'>
+      <div class='ri-tile-label'>Measuring precipitation</div>
+      <div class='ri-tile-value' data-draw='kpi' data-source='kpi' data-field='ri_active_prcp' data-row='0'>—</div>
+      <div class='ri-tile-sub'>Last 60 days · <span data-draw='kpi' data-source='kpi' data-field='cocorahs_active' data-row='0'>—</span> are CoCoRaHS volunteers</div>
+    </div>
+    <div class='ri-tile' id='tile-temp'>
+      <div class='ri-tile-label'>Measuring temperature</div>
+      <div class='ri-tile-value' data-draw='kpi' data-source='kpi' data-field='ri_active_temp' data-row='0'>—</div>
+      <div class='ri-tile-sub'>Last 60 days · <span data-draw='kpi' data-source='kpi' data-field='temp_ge200' data-row='0'>—</span> sit above 200 ft</div>
+    </div>
+    <div class='ri-tile' id='tile-gap'>
+      <div class='ri-tile-label'>Land more than 10 km from a temperature station</div>
+      <div class='ri-tile-value'><span data-draw='kpi' data-source='kpi' data-field='pct_land_gt10_temp' data-row='0'>—</span>%</div>
+      <div class='ri-tile-sub'>Farthest: <span data-draw='kpi' data-source='kpi' data-field='max_gap_town' data-row='0'>—</span>, <span data-draw='kpi' data-source='kpi' data-field='max_gap_km' data-row='0'>—</span> km</div>
+    </div>
+    <div class='ri-tile' id='tile-dem'>
+      <div class='ri-tile-label'>DEM-listed land stations found in GHCN-Daily</div>
+      <div class='ri-tile-value'><span data-draw='kpi' data-source='kpi' data-field='dem_land_in_ghcnd' data-row='0'>—</span> of <span data-draw='kpi' data-source='kpi' data-field='dem_land' data-row='0'>—</span></div>
+      <div class='ri-tile-sub'>Plus <span data-draw='kpi' data-source='kpi' data-field='dem_marine' data-row='0'>—</span> NOAA tide stations, which GHCN-Daily doesn’t carry</div>
+    </div>
+    <div class='ri-tile' id='tile-record'>
+      <div class='ri-tile-label'>Longest active record</div>
+      <div class='ri-tile-value'><span data-draw='kpi' data-source='kpi' data-field='longest_years' data-row='0'>—</span> years</div>
+      <div class='ri-tile-sub'><span data-draw='kpi' data-source='kpi' data-field='longest_name' data-row='0'>—</span>, since <span data-draw='kpi' data-source='kpi' data-field='longest_from' data-row='0'>—</span></div>
+    </div>
+  </div>
+
+  <section class='ri-sec' id='map'>
+    <h2 class='ri-h2'>Where the stations are, and where they aren’t</h2>
+    <p class='ri-sub'>Hover for details and click a station for its record. Heavier shading means farther from the nearest station that reported in the last 60 days; stations across the state line count.</p>
+    <div class='ri-controls' id='map-controls'>
+      <label class='ri-ctl'>Shading
+        <select class='dash-select' id='bgLayer' aria-label='Map shading'>
+          <option value='gap_temp' selected>Distance to a temperature station</option>
+          <option value='gap_prcp'>Distance to a precipitation station</option>
+          <option value='elev'>Elevation</option>
+          <option value='none'>Terrain only</option>
+        </select>
+      </label>
+      <label class='ri-ctl'>Station color
+        <select class='dash-select' id='colorBy' aria-label='Station color'>
+          <option value='network' selected>Network</option>
+          <option value='record'>Years of record</option>
+          <option value='cov'>Days with data, last 365</option>
+          <option value='p30'>Precipitation, last 30 days</option>
+        </select>
+      </label>
+      <label class='ri-check'><input type='checkbox' id='showHist'> Discontinued stations</label>
+      <label class='ri-check'><input type='checkbox' id='showBorder' checked> CT, MA &amp; NY stations</label>
+      <label class='ri-check'><input type='checkbox' id='showMarine' checked> DEM marine stations</label>
+    </div>
+    <div class='ri-mapwrap'>
+      <div class='ri-mapcol'>
+        <div class='ri-legend' id='map-legend' data-draw='legend' data-source='stations grid'></div>
+        <div class='ri-map' id='station-map' data-draw='map' data-source='stations grid basemap dem_list'></div>
+      </div>
+      <aside class='ri-detail' id='station-detail' data-draw='detail' data-source='stations annual dem_list'></aside>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='coverage'>
+    <h2 class='ri-h2'>Temperature coverage</h2>
+    <p class='ri-lede2' id='coverage-lede'><b><span data-draw='kpi' data-source='kpi' data-field='pct_land_ge200' data-row='0'>—</span>%</b> of Rhode Island’s land lies above 200 ft, but only <b data-draw='kpi' data-source='kpi' data-field='temp_ge200' data-row='0'>—</b> of its <span data-draw='kpi' data-source='kpi' data-field='ri_active_temp' data-row='0'>—</span> active temperature stations do, and <span data-draw='kpi' data-source='kpi' data-field='cluster_n' data-row='0'>—</span> of them sit within 2 km of each other in <span data-draw='kpi' data-source='kpi' data-field='cluster_town' data-row='0'>—</span>.</p>
+    <div class='ri-cards2'>
+      <div class='ri-card' id='rep-card'>
+        <h3 class='ri-h3'>Land closest to each active temperature station</h3>
+        <p class='ri-cap'>Rhode Island land in km² and as a share of the state. Click a bar to find the station on the map.</p>
+        <div class='ri-chart' id='rep-chart' data-draw='rep' data-source='rep'></div>
+      </div>
+      <div class='ri-card' id='elev-card'>
+        <h3 class='ri-h3'>Elevation of the land and of the temperature stations</h3>
+        <p class='ri-cap'>Bars: share of Rhode Island’s land in each 50-ft band (USGS 3DEP). Dots: Rhode Island’s active temperature stations at their elevations.</p>
+        <div class='ri-chart' id='elev-chart' data-draw='elev' data-source='elev_hist stations'></div>
+      </div>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='official'>
+    <h2 class='ri-h2'>DEM’s station list, checked against GHCN-Daily</h2>
+    <p class='ri-sub'>Each station on the Weather Stations page at dem.ri.gov (updated Sep 14, 2026), matched to its GHCN-Daily or NOAA CO-OPS ID. Precip and temp days are the share of the last 365 days with that element in GHCN-Daily.</p>
+    <div class='ri-tablewrap'>
+      <table class='ri-table' id='dem-table' data-source='dem_list' data-row-key='dem_name'>
+        <thead><tr>
+          <th data-field='dem_name'>DEM listing</th>
+          <th data-field='kind'>Type</th>
+          <th data-field='id_display'>Station ID</th>
+          <th data-field='ghcn_network'>GHCN-D network</th>
+          <th data-field='dem_est' class='num'>DEM est.</th>
+          <th data-field='ghcn_from' class='num'>GHCN-D since</th>
+          <th data-field='ghcn_last_report'>Last report</th>
+          <th data-field='prcp_cov_365' class='num'>Precip days</th>
+          <th data-field='temp_cov_365' class='num'>Temp days</th>
+          <th data-field='note'>Notes</th>
+        </tr></thead>
+        <tbody data-draw='demtable'></tbody>
+      </table>
+    </div>
+    <h3 class='ri-h3 ri-gap-top' id='unlisted-head'>Reporting to GHCN-Daily but not on DEM’s list</h3>
+    <p class='ri-cap'>Stations other than CoCoRaHS that reported in the last 60 days. The <span data-draw='kpi' data-source='kpi' data-field='cocorahs_active' data-row='0'>—</span> active CoCoRaHS volunteers are on the map and in the full table below.</p>
+    <div class='ri-tablewrap'>
+      <table class='ri-table' id='unlisted-table' data-source='stations' data-row-key='id'>
+        <thead><tr>
+          <th data-field='name'>Station</th>
+          <th data-field='id'>ID</th>
+          <th data-field='network'>Network</th>
+          <th data-field='town'>Town</th>
+          <th data-field='elev_ft' class='num'>Elev. (ft)</th>
+          <th data-field='first_year' class='num'>Since</th>
+          <th data-field='elements'>Data</th>
+          <th data-field='cov_365' class='num'>Days with data, last 365</th>
+          <th data-field='gap_days' class='num'>Longest gap, 2 yrs (days)</th>
+        </tr></thead>
+        <tbody data-draw='unlisted'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='history'>
+    <h2 class='ri-h2'>The network over time</h2>
+    <div class='ri-controls'>
+      <label class='ri-ctl'>Element
+        <select class='dash-select' id='histEl' aria-label='Element'>
+          <option value='prcp' selected>Precipitation</option>
+          <option value='temp'>Temperature</option>
+        </select>
+      </label>
+    </div>
+    <div class='ri-card' id='byyear-card'>
+      <h3 class='ri-h3'>Rhode Island stations reporting each year, by network</h3>
+      <p class='ri-cap'>Stations with at least one day of data that year</p>
+      <div class='ri-chart' id='byyear-chart' data-draw='byyear' data-source='by_year'></div>
+    </div>
+    <div class='ri-card ri-gap-top' id='gantt-card'>
+      <h3 class='ri-h3'>Each station’s record: COOP, airport, USCRN and RAWS</h3>
+      <p class='ri-cap'>Share of days with data each year, from light (few) to full. Bold names are on DEM’s list; darker names are still reporting. Click a row to find the station on the map.</p>
+      <div class='ri-chart' id='gantt-chart' data-draw='gantt' data-source='annual stations'></div>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='stations'>
+    <h2 class='ri-h2'>All Rhode Island stations</h2>
+    <div class='ri-controls'>
+      <input class='ri-search' id='tSearch' type='search' placeholder='Search name, ID or town' aria-label='Search stations'>
+      <select class='dash-select' id='tNet' aria-label='Network'>
+        <option value=''>All networks</option>
+        <option value='CoCoRaHS'>CoCoRaHS</option>
+        <option value='COOP'>COOP</option>
+        <option value='Airport'>Airport</option>
+        <option value='USCRN'>USCRN</option>
+        <option value='RAWS'>RAWS</option>
+      </select>
+      <select class='dash-select' id='tStatus' aria-label='Status'>
+        <option value='Active' selected>Active</option>
+        <option value='Inactive'>Discontinued</option>
+        <option value=''>Active and discontinued</option>
+      </select>
+    </div>
+    <div class='ri-tablewrap ri-tall'>
+      <table class='ri-table' id='station-table' data-source='stations' data-row-key='id'>
+        <thead><tr>
+          <th data-field='name' aria-sort='ascending'>Station</th>
+          <th data-field='id' aria-sort='none'>ID</th>
+          <th data-field='network' aria-sort='none'>Network</th>
+          <th data-field='town' aria-sort='none'>Town</th>
+          <th data-field='elev_ft' class='num' aria-sort='none'>Elev. (ft)</th>
+          <th data-field='first_year' class='num' aria-sort='none'>Since</th>
+          <th data-field='last_date' aria-sort='none'>Last report</th>
+          <th data-field='cov_365' class='num' aria-sort='none'>Days with data, last 365</th>
+          <th data-field='prcp_30d_in' class='num' aria-sort='none'>Precip, last 30 days (in)</th>
+          <th data-field='dem_flag' aria-sort='none'>DEM list</th>
+        </tr></thead>
+        <tbody data-draw='stable'></tbody>
+      </table>
+    </div>
+    <p class='ri-cap'>Click a column to sort, or a row to find the station on the map.</p>
+  </section>
+
+  <details class='ri-notes' id='notes'>
+    <summary>Definitions, methods and caveats</summary>
+    <dl class='ri-dl ri-dl-notes'>
+      <dt>Source</dt><dd>NOAA NCEI Global Historical Climatology Network – Daily: station list, inventory and each station’s daily file. Values that failed a GHCN-Daily quality check are left out. Every number on this page links to its source and code under Sources.</dd>
+      <dt>Active</dt><dd>Any precipitation or temperature value in the 60 days ending on the data date. COOP stations that send data monthly, like Kingston, can trail by several weeks.</dd>
+      <dt>Days with data, last 365</dt><dd>Share of the last 365 days with a precipitation value (counting days inside multi-day totals) or with both a daily maximum and minimum temperature.</dd>
+      <dt>Precipitation, last 30 days</dt><dd>Shown only where at least 28 of the 30 days are covered. CoCoRaHS and COOP days end at the morning observation; airport and USCRN days end at midnight local standard time.</dd>
+      <dt>Distance shading</dt><dd>A grid of about 1 km over Rhode Island’s land. Each cell takes the straight-line distance to the nearest active station, including stations in Connecticut, Massachusetts and New York within 30 km of the state. Distance ignores elevation, the coast and land cover, which often matter more for temperature.</dd>
+      <dt>Annual values</dt><dd>Annual totals and means appear only for calendar years with at least 95% of days reported. They are raw station values, not adjusted for station moves or instrument changes; NOAA’s adjusted products (nClimGrid, nClimDiv, USHCN) are the ones to use for trends.</dd>
+      <dt>Networks</dt><dd>CoCoRaHS: volunteer precipitation observers (IDs US1…). COOP: NWS Cooperative Observer Program (USC…). Airport: stations with WBAN IDs (USW…), today’s ASOS/AWOS airports and older first-order and military sites. USCRN: U.S. Climate Reference Network. RAWS: fire-weather Remote Automatic Weather Stations.</dd>
+      <dt>DEM marine stations</dt><dd>NOAA CO-OPS tide and current stations. Their weather data are archived by NOAA’s National Ocean Service, not in GHCN-Daily.</dd>
+      <dt>Maps</dt><dd>U.S. Census Bureau 2023 cartographic boundaries (1:500k); shaded relief from the USGS 3D Elevation Program.</dd>
+    </dl>
+  </details>
+</div>
+<script src='core.js'></script>
+<script src='map.js'></script>
+<script src='charts.js'></script>
+<script src='tables.js'></script>
