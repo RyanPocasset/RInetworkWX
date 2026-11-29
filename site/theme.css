@@ -1,0 +1,72 @@
+/* Design tokens the page code expects (they mirror the Claude dashboard it was prototyped in).
+   Light and dark follow the reader's system setting. Series colors are a colorblind-checked categorical set. */
+:root {
+  color-scheme: light dark;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --cds-font-size-caption: 12px;
+  --cds-font-size-body: 14px;
+  --cds-font-size-heading: 18px;
+  --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 36px;
+  --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px;
+  --cds-radius: 8px;
+
+  --color-fg: #1f1e1d;
+  --color-fg-muted: #6b6a64;
+  --color-bg: #ffffff;
+  --color-panel: #faf9f5;
+  --color-border-line: #e5e4df;
+  --color-ok: #2f7d32;
+  --color-warn: #b26b00;
+  --color-bad: #c4352b;
+  --cds-chart-muted: #c3c2b7;
+  --cds-chart-grid: #e8e7e1;
+  --cds-chart-axis: #c3c2b7;
+  --cds-chart-reference: #898781;
+  --cds-chart-status-critical: #d03b3b;
+  --cds-surface-popover: #ffffff;
+  --cds-border: #e5e4df;
+  --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --cds-text-secondary: #52514e;
+  --skeleton: #eeede8;
+
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #f0efec;
+    --color-fg-muted: #a5a49b;
+    --color-bg: #1a1a19;
+    --color-panel: #232321;
+    --color-border-line: #383835;
+    --color-ok: #6cc070;
+    --color-warn: #e0a040;
+    --color-bad: #ef6b60;
+    --cds-chart-muted: #55544f;
+    --cds-chart-grid: #2e2e2c;
+    --cds-chart-axis: #4a4a46;
+    --cds-chart-reference: #898781;
+    --cds-surface-popover: #2a2a28;
+    --cds-border: #3a3a37;
+    --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --cds-text-secondary: #c3c2b7;
+    --skeleton: #2b2b29;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
+  }
+}
+
+html { background: var(--color-bg); color: var(--color-fg); }
+body { margin: 0; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.4; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+
+.dash-select {
+  font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg);
+  background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 6px;
+  padding: 5px 8px; max-width: 100%;
+}
+.dash-skeleton { background: var(--skeleton) !important; color: transparent !important; border-radius: 4px; }
+.dash-skeleton > * { visibility: hidden; }

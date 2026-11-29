@@ -1,0 +1,18 @@
+/* Layout for the standalone site (the dashboard's own styles are in page/style.css). */
+#dash-root { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
+@media (max-width: 600px) { #dash-root { padding: 16px 12px 32px; } }
+
+.site-hist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--cds-gap-md); }
+.site-hist-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.site-hist-card svg { display: block; overflow: visible; margin-top: var(--cds-gap-sm); }
+.site-downloads { margin: 0; padding-left: 18px; font-size: var(--cds-font-size-caption); line-height: 1.9; }
+.site-downloads a { font-variant-numeric: tabular-nums; }
+.site-footer { margin-top: var(--cds-gap-xl); padding-top: var(--cds-gap-md); border-top: 1px solid var(--color-border-line);
+  color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.6; }
+
+/* map.html: the map, its controls and the station panel only, for embedding in another site */
+.site-embed-link { display: none; }
+.embed-map #dash-root { max-width: none; padding: 8px; }
+.embed-map .ri-head, .embed-map #tiles, .embed-map .ri-sec:not(#map), .embed-map .ri-notes, .embed-map .site-footer { display: none !important; }
+.embed-map #map { margin-top: 0; padding-top: 0; }
+.embed-map .site-embed-link { display: block; margin: 8px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }

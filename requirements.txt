@@ -1,0 +1,7 @@
+numpy>=1.26
+shapely>=2.0
+pyproj>=3.6
+# build_static.py only
+pyshp>=2.3
+tifffile>=2023.1
+pillow>=10.0
