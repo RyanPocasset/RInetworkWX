@@ -1,0 +1,44 @@
+name: Rebuild static layers
+
+# Run by hand (Actions tab > Rebuild static layers > Run workflow) when town boundaries, terrain or
+# DEM's marine stations need refreshing. Commits any changes in static/ and then republishes the site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commit static/
+  actions: write    # start the refresh workflow afterwards
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Rebuild boundaries, relief, elevation and grid
+        run: python pipeline/build_static.py
+
+      - name: Commit changed layers and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add static
+          if git diff --cached --quiet; then
+            echo "Static layers unchanged."
+          else
+            git commit -m "Rebuild static layers"
+            git pull --rebase --autostash
+            git push
+            gh workflow run refresh.yml --ref "${GITHUB_REF_NAME}"
+          fi
