@@ -45,13 +45,10 @@ def main():
         # a workflow from before the monthly viewers doesn't run build_monthly.py; do it here
         import build_monthly
         build_monthly.main()
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    repo_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}" if repo else ""
-    code = f"<a href='{repo_url}'>{repo_url.replace('https://', '')}</a>" if repo_url else "the project repository"
-    footer = (f"<footer class='site-footer'>Data: NOAA NCEI GHCN-Daily, U.S. Climate Divisional Dataset (nClimDiv) and "
-              f"1991–2020 U.S. Climate Normals; USGS 3D Elevation Program; U.S. Census Bureau. Refreshed automatically "
-              f"when NOAA publishes new data. Code and methods: {code}. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust "
-              f"(Ryan Healey).</footer>")
+    footer = ("<footer class='site-footer'>Data: NOAA NCEI GHCN-Daily, U.S. Climate Divisional Dataset (nClimDiv) and "
+              "1991–2020 U.S. Climate Normals; USGS 3D Elevation Program; U.S. Census Bureau. Refreshed automatically "
+              "when NOAA publishes new data. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust "
+              "(Ryan Healey).</footer>")
     shell = (ROOT / "site" / "shell.html").read_text(encoding="utf-8")
     for name, src, datasets, body, title, desc, head in PAGES:
         page = (ROOT / "page" / src).read_text(encoding="utf-8")
