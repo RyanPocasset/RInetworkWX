@@ -27,7 +27,7 @@
       "kind": "Land",
       "ghcn_id": "USW00094793",
       "coops_id": "",
-      "note": "Precipitation record begins 1927; GHCN-D temperature begins 1948, likely because readings were still taken at the former U.S. Weather Bureau office on Beach Avenue"
+      "note": "GHCN-D has 15 days of precipitation from Dec 1927, then nothing until Jun 1948; earlier temperature readings were likely taken at the former U.S. Weather Bureau office on Beach Avenue"
     },
     {
       "dem_name": "Coventry (COOP)",
