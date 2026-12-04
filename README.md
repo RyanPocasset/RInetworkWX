@@ -5,8 +5,8 @@ heating and cooling degree days for the state, its five counties and every stati
 **Global Historical Climatology Network – Daily (GHCN-Daily)**, with a map of the station network,
 its coverage and each station's record back to 1893.
 
-Built for RIDEM's climatology program by Ryan Healey, Pocasset Pokanoket Land Trust, as the
-replacement for DEM's Weather Stations page.
+Produced by **PPLT AGIKS** (Pocasset Pokanoket Land Trust; Ryan Healey) for RIDEM's climatology
+program, as the replacement for DEM's Weather Stations page.
 
 | Page | What it is |
 |---|---|

@@ -1,5 +1,7 @@
 .ri { container-type: inline-size; color: var(--color-fg); font-family: var(--font-anthropic-sans); }
 .ri-head { max-width: 68ch; }
+.ri-brand { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); letter-spacing: 0.02em; }
+.ri-brand-mark { font-weight: var(--cds-font-weight-medium); letter-spacing: 0.14em; color: var(--color-fg); }
 .ri-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; margin: 0 0 var(--cds-gap-sm); }
 .ri-lede { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0 0 var(--cds-gap-sm); }
 .ri-lede b, .ri-lede2 b { font-weight: var(--cds-font-weight-medium); }

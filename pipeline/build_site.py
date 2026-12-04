@@ -29,9 +29,9 @@ DESCRIPTION = ("Monthly temperature, precipitation, snowfall and degree days for
                "automatically from NOAA.")
 PAGES = (
     # file, page source, datasets, body class, title, description, extra head
-    ("index.html", "index.html", PUBLIC, "", "Rhode Island Climate Data", DESCRIPTION, ""),
-    ("map.html", "index.html", EMBED, "embed-map", "Rhode Island weather stations", DESCRIPTION, ""),
-    ("review.html", "review.html", REVIEW, "", "Rhode Island station list review",
+    ("index.html", "index.html", PUBLIC, "", "Rhode Island Climate Data | PPLT AGIKS", DESCRIPTION, ""),
+    ("map.html", "index.html", EMBED, "embed-map", "Rhode Island weather stations | PPLT AGIKS", DESCRIPTION, ""),
+    ("review.html", "review.html", REVIEW, "", "Station list review | PPLT AGIKS",
      "Internal review: DEM's station list checked against GHCN-Daily.", '<meta name="robots" content="noindex">\n'),
 )
 NUMERIC = {"ri_total", "ri_active", "ri_active_prcp", "ri_active_temp", "cocorahs_active", "temp_ge200",
@@ -50,8 +50,8 @@ def main():
     code = f"<a href='{repo_url}'>{repo_url.replace('https://', '')}</a>" if repo_url else "the project repository"
     footer = (f"<footer class='site-footer'>Data: NOAA NCEI GHCN-Daily, U.S. Climate Divisional Dataset (nClimDiv) and "
               f"1991–2020 U.S. Climate Normals; USGS 3D Elevation Program; U.S. Census Bureau. Refreshed automatically "
-              f"when NOAA publishes new data. Code and methods: {code}. Prepared by Ryan Healey, Pocasset Pokanoket Land "
-              f"Trust.</footer>")
+              f"when NOAA publishes new data. Code and methods: {code}. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust "
+              f"(Ryan Healey).</footer>")
     shell = (ROOT / "site" / "shell.html").read_text(encoding="utf-8")
     for name, src, datasets, body, title, desc, head in PAGES:
         page = (ROOT / "page" / src).read_text(encoding="utf-8")
