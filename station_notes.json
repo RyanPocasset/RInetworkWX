@@ -1,0 +1,12 @@
+{
+ "_about": "Short public notes shown in a station's panel on the map, keyed by GHCN ID. Source: the Rhode Island State Climatologist (Dec 2026) unless stated. Edit freely; a station drops its note when the line is removed.",
+ "notes": {
+  "USW00014787": "The ASOS here has been out of service since July 29, 2026. The FAA maintains it, and no return date has been set.",
+  "USC00375270": "The station moved to nearby North Scituate on September 12, 2026, with a new observer. Its record continues under the same GHCN ID; NCEI has yet to update the name and coordinates shown here. Precipitation resumes September 1, back-filled until the move from the new observer's CoCoRaHS reports; temperature resumes September 12.",
+  "USW00094793": "Established in 1927. Precipitation in GHCN-Daily begins that year, temperature in 1948; earlier temperature readings were likely taken at the former U.S. Weather Bureau office on Beach Avenue.",
+  "USW00064710": "Hourly observations go back to 1991 in NOAA's GHCN-Hourly; daily records in GHCN-Daily begin in 2021.",
+  "USW00014765": "Daily records in GHCN-Daily begin in 1948; NOAA's GHCN-Hourly has observations here back to 1932.",
+  "USW00014788": "Quonset Point Naval Air Station, 1945–1973. Observations at the site resumed in December 2024 with a new ASOS at Quonset State Airport, which is in NOAA's GHCN-Hourly but not yet in GHCN-Daily.",
+  "USW00014799": "GHCN-Daily holds only 1948–1950 for this station. Older reports, back to the early 1900s, have not been digitized yet."
+ }
+}

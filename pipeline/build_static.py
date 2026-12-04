@@ -7,6 +7,8 @@
   static/elev_hist.json    share of RI land in each 50-ft elevation band
   static/grid_cells.json   ~1 km cells touching RI land: land area, mean elevation, town, land centroid
   static/coops.json        coordinates of the NOAA CO-OPS stations in dem_stations.json
+  static/counties.json     RI's five counties, dissolved from the towns (build_counties.py)
+  static/normals_1991_2020.json  NOAA's 1991-2020 monthly normals for RI stations (build_normals.py)
 """
 import json
 import math
@@ -210,6 +212,12 @@ def main():
     (STATIC / "coops.json").write_text(json.dumps(coops, indent=1))
     print(f"static layers: {len(rows) - 1} boundary features, {len(grid)} grid cells, {len(coops)} CO-OPS stations, "
           f"RI land {a.sum():.0f} km2")
+
+    # ---- counties (from the towns just written) and NOAA's station normals
+    import build_counties
+    import build_normals
+    build_counties.main()
+    build_normals.main()
 
 
 if __name__ == "__main__":

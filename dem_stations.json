@@ -20,14 +20,14 @@
       "dem_name": "Block Island State Airport",
       "location": "New Shoreham",
       "dem_elev_ft": 105,
-      "dem_est": 1948,
+      "dem_est": 1927,
       "frequency": "Real-Time",
       "parameters": "Temperature, Dewpoint, Humidity, Wind, Pressure, Precipitation",
       "realtime_id": "KBID",
       "kind": "Land",
       "ghcn_id": "USW00094793",
       "coops_id": "",
-      "note": ""
+      "note": "Precipitation record begins 1927; GHCN-D temperature begins 1948, likely because readings were still taken at the former U.S. Weather Bureau office on Beach Avenue"
     },
     {
       "dem_name": "Coventry (COOP)",
@@ -92,7 +92,7 @@
       "kind": "Land",
       "ghcn_id": "USW00014787",
       "coops_id": "",
-      "note": ""
+      "note": "ASOS down since Jul 29, 2026; the FAA manages the site and no return date is known (NWS, Oct 7, 2026)"
     },
     {
       "dem_name": "North Central State Airport",
@@ -105,20 +105,20 @@
       "kind": "Land",
       "ghcn_id": "USW00064710",
       "coops_id": "",
-      "note": ""
+      "note": "Hourly data since 1991 in GHCN-Hourly (missing until Jul 1992, hence DEM's 1992); GHCN-D begins 2021"
     },
     {
       "dem_name": "Quonset State Airport",
       "location": "North Kingstown",
       "dem_elev_ft": 20,
-      "dem_est": 1947,
+      "dem_est": null,
       "frequency": "Real-Time",
       "parameters": "Temperature, Dewpoint, Humidity, Wind, Pressure, Precipitation",
       "realtime_id": "KOQU",
       "kind": "Land",
       "ghcn_id": "",
       "coops_id": "",
-      "note": "No GHCN-D record for the current airport; Quonset Pt NAS (USW00014788) ran 1945–1973"
+      "note": "No current GHCN-D data. Quonset Point NAS (USW00014788), same site, has GHCN-D data for 1945–1973. Observations resumed Dec 2024 with a new ASOS installed by the Rhode Island Airport Corporation, in GHCN-Hourly as N Kingstown / Quonset State Airport. DEM's 1947 date was a typo, since corrected"
     },
     {
       "dem_name": "R.I. T.F. Green Int'l Airport",
@@ -131,7 +131,7 @@
       "kind": "Land",
       "ghcn_id": "USW00014765",
       "coops_id": "",
-      "note": ""
+      "note": "GHCN-Hourly has data back to 1932; NCEI's current name is Rhode Island T.F. Green International Airport (GHCN-D's station list still says Providence)"
     },
     {
       "dem_name": "Westerly State Airport",
@@ -209,7 +209,7 @@
       "kind": "Marine",
       "ghcn_id": "",
       "coops_id": "8452951",
-      "note": "Not a GHCN-D source; meteorological data archived by NOAA CO-OPS"
+      "note": "Not a GHCN-D source; meteorological data archived by NOAA CO-OPS. Has data in GHCN-Hourly"
     },
     {
       "dem_name": "Providence",
@@ -250,5 +250,6 @@
       "coops_id": "8452314",
       "note": "Not a GHCN-D source; meteorological data archived by NOAA CO-OPS"
     }
-  ]
+  ],
+  "_edits": "Dec 2026: established dates and notes updated from the State Climatologist's review (Block Island State Airport est. 1927; Quonset's 1947 date was a typo, since corrected on DEM's page; context notes below)."
 }

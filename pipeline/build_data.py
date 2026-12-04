@@ -23,8 +23,9 @@ import shapely
 from shapely.geometry import Point, shape
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import (ACTIVE_DAYS, CACHE, DATA_OUT, DEM_LIST, FT, HISTORY, STATIC, js_round,  # noqa: E402
-                    last_logged_version, network, nice_name, read_version, run_meta, write_json)
+from common import (ACTIVE_DAYS, CACHE, CORE_NETS, DATA_OUT, DEM_LIST, FT, HISTORY, STATIC,  # noqa: E402
+                    display_name, js_round, last_logged_version, load_names, load_notes, network, read_version,
+                    run_meta, write_json)
 
 WANT = {"PRCP", "SNOW", "SNWD", "TMAX", "TMIN", "MDPR", "DAPR"}
 D = dt.date.fromordinal
@@ -106,6 +107,7 @@ def main():
 
     dem = json.load(open(DEM_LIST, encoding="utf-8"))["stations"]
     dem_by_id = {d["ghcn_id"]: d["dem_name"] for d in dem if d["ghcn_id"]}
+    names, notes = load_names(), load_notes()
 
     stations, annual = [], []
     for sid in ri_ids + nb_ids:
@@ -140,7 +142,7 @@ def main():
         elev = None if s["elev_m"] < -900 else js_round(s["elev_m"] * FT)
         els = [n for n, ok in (("Precip", cov), ("Temp", temp), ("Snow", d["SNOW"])) if ok]
         row = {
-            "id": sid, "name": nice_name(s["name"]), "ghcn_name": s["name"], "state": s["state"], "in_ri": in_ri,
+            "id": sid, "name": display_name(sid, s["name"], names), "ghcn_name": s["name"], "state": s["state"], "in_ri": in_ri,
             "town": town_of(s["lon"], s["lat"]) if in_ri else "", "network": network(sid, s["hcncrn"]),
             "ushcn": s["hcncrn"] == "HCN", "wmo": s["wmo"], "lat": s["lat"], "lon": s["lon"], "elev_ft": elev,
             "status": "Active" if (act_p or act_t) else "Inactive", "active_prcp": act_p, "active_temp": act_t,
@@ -153,6 +155,7 @@ def main():
             "temp_cov_365": js_round(100 * len([o for o in temp if w365[0] <= o <= w365[1]]) / 365),
             **longest_gap(core, end),
             "prcp_30d_days": len(d30), "prcp_30d_in": round(tot30 / 254, 2) if len(d30) >= 28 else None,
+            "note": notes.get(sid, ""),
             "dem_listed": dem_by_id.get(sid, ""), "on_dem_list": sid in dem_by_id,
             "dem_flag": "Listed" if sid in dem_by_id else "",
             "window_end": str(D(end)), "ghcnd_version": version,
@@ -161,6 +164,8 @@ def main():
             "csv_url": f"https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{sid}.csv",
         }
         row["cov_365"] = max(row["prcp_cov_365"], row["temp_cov_365"])
+        row["core"] = row["network"] in CORE_NETS
+        row["active_core"] = row["core"] and row["status"] == "Active"
         stations.append(row)
         if not in_ri:
             continue
@@ -202,11 +207,11 @@ def main():
         k = dist.argmin(axis=1)
         return dist[np.arange(len(k)), k], [pts[i]["id"] for i in k], len(pts)
 
-    d_t, id_t, n_t = nearest(lambda s: s["active_temp"])
-    d_p, id_p, n_p = nearest(lambda s: s["active_prcp"])
+    d_c, id_c, n_c = nearest(lambda s: s["active_core"])   # station coverage: airports, COOP and USCRN
+    d_t, id_t, n_t = nearest(lambda s: s["active_temp"])   # kept for the network log
     grid = [{"x0": c["x0"], "y0": c["y0"], "land_km2": c["land_km2"], "elev_ft": c["elev_ft"], "town": c["town"],
-             "d_temp_km": round(float(d_t[i]), 1), "temp_id": id_t[i],
-             "d_prcp_km": round(float(d_p[i]), 1), "prcp_id": id_p[i]} for i, c in enumerate(cells)]
+             "d_core_km": round(float(d_c[i]), 1), "core_id": id_c[i],
+             "d_temp_km": round(float(d_t[i]), 1), "temp_id": id_t[i]} for i, c in enumerate(cells)]
 
     # DEM's official list, with remarks worked out from the data
     coops = json.load(open(STATIC / "coops.json"))
@@ -273,7 +278,8 @@ def main():
         {"label": "Annual values", "value": "Totals and means only for complete calendar years with at least 95% of days covered"}]})
     write_json(DATA_OUT / "grid.json", {"rows": grid, "meta": base_meta + [
         {"label": "Grid", "value": "Cells of 0.012 deg lon x 0.009 deg lat (~1 km) touching RI land; great-circle distance from the land part's centroid to the nearest active station"},
-        {"label": "Active temperature stations", "value": str(n_t)}, {"label": "Active precipitation stations", "value": str(n_p)}]})
+        {"label": "Station coverage", "value": f"{n_c} active airport, COOP and USCRN stations, including CT, MA and NY within 30 km"},
+        {"label": "Active temperature stations", "value": str(n_t)}]})
     write_json(DATA_OUT / "dem_list.json", {"rows": dem_rows, "meta": base_meta + [
         {"label": "Official list", "value": json.load(open(DEM_LIST, encoding="utf-8"))["source"]}]})
     for name, rows in (("stations", stations), ("annual", annual), ("dem_list", dem_rows)):

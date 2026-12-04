@@ -16,10 +16,15 @@ SITE = ROOT / "_site"              # the built website (not committed; deployed 
 DATA_OUT = SITE / "data"
 HISTORY = ROOT / "history" / "network_history.csv"
 DEM_LIST = ROOT / "dem_stations.json"
+NAMES = ROOT / "station_names.json"   # display names (NCEI's current names where GHCN-D's station list lags)
+NOTES = ROOT / "station_notes.json"   # short public notes shown in a station's panel
 
 GHCND = "https://www.ncei.noaa.gov/pub/data/ghcn/daily"
 ACTIVE_DAYS = 60        # a station is "active" with any precipitation or temperature report in this many days
 BORDER_KM = 30          # stations in CT, MA and NY within this distance of RI land count toward coverage
+CORE_NETS = ("Airport", "COOP", "USCRN")   # networks that count toward station coverage
+NCLIMDIV = "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current"
+NORMALS = "https://www.ncei.noaa.gov/data/normals-monthly/1991-2020/access"
 BOX = (40.9, 42.4, -72.4, -70.7)   # lat_min, lat_max, lon_min, lon_max: candidate area around RI
 FT = 3.28084
 UA = "ri-station-network/1.0 (+https://github.com)"
@@ -99,6 +104,20 @@ _KEEP = {"N", "S", "E", "W", "NE", "NW", "SE", "SW", "NNE", "NNW", "ENE", "ESE",
 
 def nice_name(name):
     return " ".join(t if (t in _KEEP or any(ch.isdigit() for ch in t)) else t.capitalize() for t in name.split())
+
+
+def load_names():
+    """GHCN ID -> display name overrides from station_names.json."""
+    return json.load(open(NAMES, encoding="utf-8"))["names"] if NAMES.exists() else {}
+
+
+def load_notes():
+    """GHCN ID -> public note from station_notes.json."""
+    return json.load(open(NOTES, encoding="utf-8"))["notes"] if NOTES.exists() else {}
+
+
+def display_name(sid, ghcn_name, names):
+    return names.get(sid) or nice_name(ghcn_name)
 
 
 def write_json(path, obj):
