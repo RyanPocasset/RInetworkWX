@@ -2,6 +2,11 @@
 (function () {
   const RI = (window.RI = window.RI || {});
   RI.state = RI.state || { sel: 'USW00014765', sortKey: 'name', sortDir: 1 };
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (/^[A-Z0-9]{11}$/.test(q.get('station') || '')) RI.state.sel = q.get('station');
+  } catch (e) { /* no query string support: keep the default station */ }
+  RI.embedded = () => document.body.classList.contains('embed-map');
 
   RI.yes = (v) => v === true || v === 'true' || v === 1 || v === '1';
   RI.num = (v) => (v === null || v === undefined || v === '' || Number.isNaN(+v) ? null : +v);
@@ -44,6 +49,52 @@
   };
   RI.SYM_SIZE = { CoCoRaHS: 30, COOP: 72, Airport: 84, USCRN: 84, RAWS: 72, Marine: 70 };
 
+  // ---------- monthly climate values: shared by the station panel and the data viewers (climate.js)
+  RI.MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  RI.MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  // sum: annual value is the 12-month total (else the mean); warm: +1 when a higher value reads warm or dry (red),
+  // -1 when it reads cool or wet (blue); hi/lo: words for the top and bottom of a ranking.
+  RI.EL = {
+    tavg: { label: 'Average temperature', short: 'Avg temp', unit: '°F', d: 1, sum: false, warm: 1, hi: 'warmest', lo: 'coldest' },
+    tmax: { label: 'Maximum temperature', short: 'Max temp', unit: '°F', d: 1, sum: false, warm: 1, hi: 'warmest', lo: 'coldest' },
+    tmin: { label: 'Minimum temperature', short: 'Min temp', unit: '°F', d: 1, sum: false, warm: 1, hi: 'warmest', lo: 'coldest' },
+    prcp: { label: 'Precipitation', short: 'Precip', unit: 'in', d: 2, sum: true, warm: -1, hi: 'wettest', lo: 'driest' },
+    snow: { label: 'Snowfall', short: 'Snowfall', unit: 'in', d: 1, sum: true, warm: -1, hi: 'snowiest', lo: 'least snowy' },
+    hdd: { label: 'Heating degree days', short: 'HDD', unit: 'HDD', d: 0, sum: true, warm: -1, hi: 'highest', lo: 'lowest' },
+    cdd: { label: 'Cooling degree days', short: 'CDD', unit: 'CDD', d: 0, sum: true, warm: 1, hi: 'highest', lo: 'lowest' },
+  };
+  RI.EL_ORDER = ['tavg', 'tmax', 'tmin', 'prcp', 'snow', 'hdd', 'cdd'];
+  RI.MISSKEY = { tmax: 'x', tmin: 'n', tavg: 't', hdd: 't', cdd: 't', prcp: 'p', snow: 's' };
+  // value with its unit (unit === false leaves the unit off), and a signed departure
+  RI.fmtV = (k, v, unit) => (v === null || v === undefined ? '—'
+    : d3.format(`,.${RI.EL[k].d}f`)(v) + (unit === false ? '' : ' ' + RI.EL[k].unit));
+  RI.fmtDep = (k, v, unit) => {
+    if (v === null || v === undefined) return '—';
+    const t = d3.format(`+,.${RI.EL[k].d}f`)(v);
+    return (Math.abs(v) < 0.5 * Math.pow(10, -RI.EL[k].d) ? t.replace(/^[+−-]/, '±') : t) + (unit === false ? '' : ' ' + RI.EL[k].unit);
+  };
+  RI.ordinal = (n) => {
+    const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  // Station monthly files load on demand from data/monthly/<id>.json (written by build_monthly.py).
+  const monthly = new Map();
+  RI.monthly = (id) => {
+    if (monthly.has(id)) return monthly.get(id);
+    const idx = dash.data('monthly_index');
+    if (idx.status !== 'ok') return { status: idx.status === 'loading' ? 'loading' : 'none', data: null };
+    const rec = { status: 'loading', data: null };
+    monthly.set(id, rec);
+    if (!idx.data.some((r) => r.id === id)) { rec.status = 'none'; return rec; }
+    fetch('data/monthly/' + id + '.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { rec.status = j ? 'ok' : 'error'; rec.data = j; })
+      .catch(() => { rec.status = 'error'; })
+      .finally(() => { dash.draw('detail'); dash.draw('stdata'); });
+    return rec;
+  };
+
   // Resolve a CSS color (incl. var(--x)) to rgb() inside an element, for canvas and interpolation.
   RI.resolve = (el, css) => {
     const p = document.createElement('span');
@@ -60,6 +111,13 @@
     return (t) => i(0.2 + 0.8 * Math.max(0, Math.min(1, t)));
   };
   RI.ink = (el) => d3.rgb(RI.resolve(el, 'var(--color-fg)'));
+  // Diverging ramp: t in [-1, 1]; negative toward blue (cool, wet), positive toward red (warm, dry), gray at 0.
+  RI.div = (el) => {
+    const mid = RI.resolve(el, 'var(--div-mid)');
+    const warm = d3.interpolateLab(mid, RI.resolve(el, 'var(--div-warm)'));
+    const cool = d3.interpolateLab(mid, RI.resolve(el, 'var(--div-cool)'));
+    return (t) => (t >= 0 ? warm(Math.min(1, t)) : cool(Math.min(1, -t)));
+  };
 
   RI.val = (sel, dflt) => {
     const e = document.querySelector(sel);
@@ -94,94 +152,92 @@
     RI.state.sel = id;
     dash.draw('detail');
     dash.draw('map');
+    dash.draw('stdata');
   };
+  RI.scrollTo = (sel) => document.querySelectorAll(sel).forEach((n) => n.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
   // ---------- calculations (readers see these in Sources)
+  const kmBetween = (a, b) => {
+    const r = Math.PI / 180;
+    const x = (b.lon - a.lon) * r * Math.cos(((+a.lat + +b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+    return 6371 * Math.hypot(x, y);
+  };
+
   dash.calc('kpi', {
     title: 'Headline figures',
-    description: 'Station counts, coverage shares and record length behind the headline numbers.',
-    inputs: ['stations', 'grid', 'elev_hist', 'dem_list'],
-    fn: (stations, grid, elev_hist, dem_list) => {
+    description: 'Station counts, coverage shares and record length behind the headline numbers. Coverage counts active airport, COOP and USCRN stations.',
+    inputs: ['stations', 'grid', 'elev_hist'],
+    fn: (stations, grid, elev_hist) => {
       const yes = (v) => v === true || v === 'true';
       const ri = stations.filter((s) => yes(s.in_ri));
       const active = ri.filter((s) => s.status === 'Active');
-      const temp = ri.filter((s) => yes(s.active_temp));
+      const core = ri.filter((s) => yes(s.active_core));
       const land = d3.sum(grid, (g) => +g.land_km2);
-      const far = grid.reduce((a, g) => (!a || +g.d_temp_km > +a.d_temp_km ? g : a), null);
-      // largest group of active temperature stations within 2 km of one station
-      const km = (a, b) => {
-        const r = Math.PI / 180;
-        const x = (b.lon - a.lon) * r * Math.cos(((+a.lat + +b.lat) / 2) * r), y = (b.lat - a.lat) * r;
-        return 6371 * Math.hypot(x, y);
-      };
-      const cl = temp.map((s) => ({ s, n: temp.filter((t) => km(s, t) <= 2).length })).sort((a, b) => b.n - a.n)[0];
+      const far = grid.reduce((a, g) => (!a || +g.d_core_km > +a.d_core_km ? g : a), null);
+      // largest group of active coverage stations within 2 km of one station
+      const cl = core.map((s) => ({ s, n: core.filter((t) => kmBetween(s, t) <= 2).length })).sort((a, b) => b.n - a.n)[0];
       const longest = active.slice().sort((a, b) => b.record_years - a.record_years)[0] || {};
       return [{
         ri_total: ri.length,
         ri_active: active.length,
         ri_active_prcp: ri.filter((s) => yes(s.active_prcp)).length,
-        ri_active_temp: temp.length,
+        ri_active_temp: ri.filter((s) => yes(s.active_temp)).length,
+        ri_active_core: core.length,
+        core_temp: core.filter((s) => yes(s.active_temp)).length,
         cocorahs_active: active.filter((s) => s.network === 'CoCoRaHS').length,
-        temp_ge200: temp.filter((s) => +s.elev_ft >= 200).length,
+        core_ge200: core.filter((s) => +s.elev_ft >= 200).length,
         pct_land_ge200: Math.round(100 * d3.sum(elev_hist.filter((b) => +b.lo_ft >= 200), (b) => +b.share)),
-        pct_land_gt10_temp: Math.round((100 * d3.sum(grid.filter((g) => +g.d_temp_km > 10), (g) => +g.land_km2)) / land),
-        max_gap_km: far ? +far.d_temp_km : null,
+        pct_land_gt10_core: Math.round((100 * d3.sum(grid.filter((g) => +g.d_core_km > 10), (g) => +g.land_km2)) / land),
+        max_gap_km: far ? +far.d_core_km : null,
         max_gap_town: far ? far.town : null,
         cluster_n: cl ? cl.n : 0,
         cluster_town: cl ? cl.s.town : null,
         longest_name: longest.name || null,
         longest_years: longest.record_years || null,
         longest_from: longest.first_year || null,
-        dem_land: dem_list.filter((d) => d.kind === 'Land').length,
-        dem_land_in_ghcnd: dem_list.filter((d) => d.kind === 'Land' && d.ghcn_id).length,
-        dem_marine: dem_list.filter((d) => d.kind === 'Marine').length,
-        unlisted_n: active.filter((s) => s.network !== 'CoCoRaHS' && !yes(s.on_dem_list)).length,
         window_end: ri.length ? ri[0].window_end : null,
         ghcnd_version: ri.length ? ri[0].ghcnd_version : null,
       }];
     },
   });
 
+  dash.calc('demkpi', {
+    title: 'DEM list figures',
+    description: 'How many stations on DEM’s Weather Stations page are in GHCN-Daily, and active stations missing from it.',
+    inputs: ['dem_list', 'stations'],
+    fn: (dem_list, stations) => {
+      const yes = (v) => v === true || v === 'true';
+      return [{
+        dem_land: dem_list.filter((d) => d.kind === 'Land').length,
+        dem_land_in_ghcnd: dem_list.filter((d) => d.kind === 'Land' && d.ghcn_id).length,
+        dem_marine: dem_list.filter((d) => d.kind === 'Marine').length,
+        unlisted_n: stations.filter((s) => yes(s.in_ri) && s.status === 'Active' && s.network !== 'CoCoRaHS' && !yes(s.on_dem_list)).length,
+        cocorahs_active: stations.filter((s) => yes(s.in_ri) && s.status === 'Active' && s.network === 'CoCoRaHS').length,
+      }];
+    },
+  });
+
   dash.calc('rep', {
-    title: 'Land closest to each temperature station',
-    description: 'Rhode Island land (km² and % of the state) whose nearest active temperature station is each station.',
+    title: 'Land closest to each station',
+    description: 'Rhode Island land (km² and % of the state) whose nearest active airport, COOP or USCRN station is each station, counting stations in CT, MA and NY within 30 km.',
     inputs: ['grid', 'stations'],
     fn: (grid, stations) => {
       const by = new Map(stations.map((s) => [s.id, s]));
       const land = d3.sum(grid, (g) => +g.land_km2);
-      return d3.rollups(grid, (v) => d3.sum(v, (g) => +g.land_km2), (g) => g.temp_id)
+      return d3.rollups(grid, (v) => d3.sum(v, (g) => +g.land_km2), (g) => g.core_id)
         .map(([id, a]) => {
           const s = by.get(id) || {};
-          return { id, name: s.name, network: s.network, state: s.state, elev_ft: s.elev_ft,
+          return { id, name: s.name, network: s.network, state: s.state, elev_ft: s.elev_ft, temp: s.active_temp,
             area_km2: Math.round(a), share_pct: Math.round((1000 * a) / land) / 10 };
         })
         .sort((a, b) => b.area_km2 - a.area_km2);
     },
   });
 
-  dash.calc('by_year', {
-    title: 'Stations reporting each year',
-    description: 'Rhode Island stations with at least one day of precipitation or temperature data in each year, by network.',
-    inputs: ['annual', 'stations'],
-    fn: (annual, stations) => {
-      const order = ['CoCoRaHS', 'COOP', 'Airport', 'USCRN', 'RAWS'];
-      const net = new Map(stations.map((s) => [s.id, s.network]));
-      const out = [];
-      for (const [year, rows] of d3.groups(annual, (a) => +a.year)) {
-        for (const [network, v] of d3.groups(rows, (a) => net.get(a.id))) {
-          out.push({ year, network,
-            prcp_stations: v.filter((a) => +a.prcp_days > 0).length,
-            temp_stations: v.filter((a) => +a.temp_days > 0).length });
-        }
-      }
-      return out.sort((a, b) => a.year - b.year || order.indexOf(a.network) - order.indexOf(b.network));
-    },
-  });
-
   // ---------- controls: listen only
   const on = (sel, ev, fn) => document.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
-  on('#bgLayer, #colorBy, #showHist, #showBorder, #showMarine', 'change', () => { dash.draw('map'); dash.draw('legend'); });
-  on('#histEl', 'change', () => { dash.draw('byyear'); dash.draw('gantt'); });
+  on('#bgLayer, #colorBy, #showHist', 'change', () => { dash.draw('map'); dash.draw('legend'); });
+  on('#histEl', 'change', () => dash.draw('gantt'));
   on('#tSearch', 'input', () => dash.draw('stable'));
   on('#tNet, #tStatus', 'change', () => dash.draw('stable'));
   document.querySelectorAll('#station-table thead th[data-field]').forEach((th) => {

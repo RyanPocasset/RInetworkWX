@@ -2,10 +2,10 @@
 (function () {
   const RI = window.RI;
   const BG = {
-    gap_temp: { field: 'd_temp_km', label: 'Distance to the nearest active temperature station', unit: 'km', max: 30, ticks: [0, 10, 20, 30] },
-    gap_prcp: { field: 'd_prcp_km', label: 'Distance to the nearest active precipitation station', unit: 'km', max: 30, ticks: [0, 10, 20, 30] },
+    gap_core: { field: 'd_core_km', label: 'Distance to the nearest active airport, COOP or USCRN station', unit: 'km', max: 30, ticks: [0, 10, 20, 30] },
     elev: { field: 'elev_ft', label: 'Elevation', unit: 'ft', max: 800, ticks: [0, 200, 400, 600, 800] },
   };
+  const CORE = new Set(['Airport', 'COOP', 'USCRN']);
   const CM = {
     record: { field: 'record_years', label: 'Years of record', unit: 'yrs' },
     cov: { field: 'cov_365', label: 'Days with data, last 365', unit: '%' },
@@ -35,11 +35,9 @@
   };
 
   const opts = () => ({
-    bg: RI.val('#bgLayer', 'gap_temp'),
+    bg: RI.val('#bgLayer', 'gap_core'),
     color: RI.val('#colorBy', 'network'),
     hist: RI.checked('#showHist', false),
-    border: RI.checked('#showBorder', true),
-    marine: RI.checked('#showMarine', true),
   });
 
   const metricDomain = (rows, key) => {
@@ -49,34 +47,21 @@
     return [d3.min(v) || 0, d3.max(v) || 1];
   };
 
-  function stationList(S, L, o) {
+  // Rhode Island stations only (stations across the state line still count toward the distance shading)
+  function stationList(S, o) {
     const out = [];
     for (const s of S) {
-      const inri = RI.yes(s.in_ri);
-      if (!inri && !o.border) continue;
-      if (inri && s.status !== 'Active' && !o.hist) continue;
-      out.push({ kind: 'ghcn', id: s.id, net: s.network, lon: +s.lon, lat: +s.lat, s, inri, active: s.status === 'Active' });
+      if (!RI.yes(s.in_ri)) continue;
+      if (s.status !== 'Active' && !o.hist && s.id !== RI.state.sel) continue;
+      out.push({ id: s.id, net: s.network, lon: +s.lon, lat: +s.lat, s, active: s.status === 'Active' });
     }
-    if (o.marine) {
-      for (const d of L) {
-        if (d.kind === 'Marine' && RI.num(d.lat) !== null) {
-          out.push({ kind: 'marine', id: 'coops:' + d.coops_id, net: 'Marine', lon: +d.lon, lat: +d.lat, d, inri: true, active: true });
-        }
-      }
-    }
-    const rank = (p) => (p.kind === 'marine' ? 6 : RI.NETS.indexOf(p.net)) + (p.active ? 10 : 0) + (p.inri ? 20 : 0);
+    const rank = (p) => RI.NETS.indexOf(p.net) + (p.active ? 10 : 0);
     return out.sort((a, b) => rank(a) - rank(b));
   }
 
-  const faded = (p, o) => {
-    if (p.kind === 'marine') return o.bg === 'gap_temp' || o.bg === 'gap_prcp';
-    if (o.bg === 'gap_temp') return !RI.yes(p.s.active_temp);
-    if (o.bg === 'gap_prcp') return !RI.yes(p.s.active_prcp);
-    return false;
-  };
+  const faded = (p, o) => o.bg === 'gap_core' && !CORE.has(p.net);
 
   function fillOf(p, o, ramp, dom) {
-    if (p.kind === 'marine') return 'var(--color-fg-muted)';
     if (!p.active) return null;
     if (o.color === 'network') return RI.netColor(p.net);
     const v = RI.num(p.s[CM[o.color].field]);
@@ -85,10 +70,6 @@
   }
 
   function stationLines(p, o) {
-    if (p.kind === 'marine') {
-      const d = p.d;
-      return [d.dem_name, { text: `NOAA CO-OPS ${d.coops_id} · not in GHCN-Daily`, muted: true }, d.parameters, 'On DEM’s list (marine)'];
-    }
     const s = p.s;
     const lines = [s.name, { text: `${RI.NET_LABEL[s.network] || s.network} · ${s.id}`, muted: true }];
     const where = RI.yes(s.in_ri) ? s.town : `${s.state}, ${RI.fmtNum(s.dist_ri_km, 1)} km from RI`;
@@ -98,18 +79,17 @@
       const c = CM[o.color], v = RI.num(s[c.field]);
       lines.push(`${c.label}: ${v === null ? 'n/a' : RI.fmtNum(v, o.color === 'p30' ? 2 : undefined) + (c.unit === '%' ? '%' : ' ' + c.unit)}`);
     }
-    if (RI.yes(s.on_dem_list)) lines.push(`On DEM’s list as “${s.dem_listed}”`);
-    lines.push({ text: 'Click for its record', muted: true });
+    lines.push({ text: 'Click for its record and monthly data', muted: true });
     return lines;
   }
 
   function cellLines(g, byId) {
-    const t = byId.get(g.temp_id), p = byId.get(g.prcp_id);
+    const c = byId.get(g.core_id);
+    const name = c ? c.name + (RI.yes(c.in_ri) ? '' : ` (${c.state})`) : g.core_id;
     return [
       g.town,
       `Elevation ${g.elev_ft === null ? 'n/a' : g.elev_ft + ' ft'}`,
-      `Nearest temperature station: ${t ? t.name : g.temp_id}, ${RI.fmtNum(g.d_temp_km, 1)} km`,
-      `Nearest precipitation station: ${p ? p.name : g.prcp_id}, ${RI.fmtNum(g.d_prcp_km, 1)} km`,
+      `Nearest airport, COOP or USCRN station: ${name}, ${RI.fmtNum(g.d_core_km, 1)} km`,
     ];
   }
 
@@ -125,8 +105,8 @@
       return { base, canvas, top, tip };
     },
     update(el, m) {
-      const S = dash.data('stations'), G = dash.data('grid'), B = dash.data('basemap'), L = dash.data('dem_list');
-      const all = [S, G, B, L];
+      const S = dash.data('stations'), G = dash.data('grid'), B = dash.data('basemap');
+      const all = [S, G, B];
       if (all.some((d) => d.status === 'loading')) { el.classList.add('dash-skeleton'); return; }
       el.classList.remove('dash-skeleton');
       const o = opts();
@@ -196,7 +176,7 @@
 
       // top: boundaries and labels
       const t = m.top;
-      t.attr('aria-label', 'Map of Rhode Island GHCN-Daily stations by network, with shading for ' + (layer ? layer.label.toLowerCase() : 'terrain'));
+      t.attr('aria-label', 'Map of Rhode Island weather stations by network, with shading for ' + (layer ? layer.label.toLowerCase() : 'terrain'));
       t.append('g').selectAll('path').data(nbTowns).join('path').attr('class', 'ri-town-nb').attr('d', path);
       t.append('g').selectAll('path').data(riTowns).join('path').attr('class', 'ri-town').attr('d', path);
       t.append('g').selectAll('path').data(states).join('path').attr('class', 'ri-state').attr('d', path);
@@ -214,24 +194,21 @@
       }
 
       // stations
-      const pts = stationList(S.data, L.data, o);
-      const dom = o.color !== 'network' ? metricDomain(pts.filter((p) => p.kind === 'ghcn' && p.active).map((p) => p.s), o.color) : null;
+      const pts = stationList(S.data, o);
+      const dom = o.color !== 'network' ? metricDomain(pts.filter((p) => p.active).map((p) => p.s), o.color) : null;
       const ramp = o.color !== 'network' ? RI.seq(el) : null;
       pts.forEach((p) => { const xy = proj([p.lon, p.lat]); p.x = xy[0]; p.y = xy[1]; p.fill = fillOf(p, o, ramp, dom); p.fade = faded(p, o); });
       const vis = pts.filter((p) => p.x >= -6 && p.x <= w + 6 && p.y >= -6 && p.y <= h + 6);
       const gS = t.append('g').attr('class', 'ri-stations');
-      gS.selectAll('circle').data(vis.filter((p) => p.kind === 'ghcn' && RI.yes(p.s.on_dem_list))).join('circle')
-        .attr('class', 'ri-demring').attr('cx', (p) => p.x).attr('cy', (p) => p.y).attr('r', 8.5)
-        .style('opacity', (p) => (p.fade ? 0.3 : 1));
       const sym = (p) => d3.symbol(RI.SYMBOL[p.net] || d3.symbolCircle, RI.SYM_SIZE[p.net] || 50)();
       gS.selectAll('path').data(vis).join('path')
         .attr('class', 'ri-sym')
         .attr('transform', (p) => `translate(${p.x},${p.y})`)
         .attr('d', sym)
         .style('fill', (p) => p.fill || 'var(--color-bg)')
-        .style('stroke', (p) => (p.fill ? 'var(--color-bg)' : (o.color === 'network' && p.kind === 'ghcn' ? RI.netColor(p.net) : 'var(--color-fg-muted)')))
+        .style('stroke', (p) => (p.fill ? 'var(--color-bg)' : (o.color === 'network' ? RI.netColor(p.net) : 'var(--color-fg-muted)')))
         .style('stroke-width', (p) => (p.fill ? 1.2 : 1.4))
-        .style('opacity', (p) => (p.fade ? 0.25 : p.inri ? 1 : 0.75));
+        .style('opacity', (p) => (p.fade ? 0.25 : 1));
       const sel = vis.find((p) => p.id === RI.state.sel);
       if (sel) {
         t.append('circle').attr('class', 'ri-selring').attr('cx', sel.x).attr('cy', sel.y).attr('r', 12);
@@ -317,13 +294,6 @@
       const f = o.color === 'network' ? RI.netColor(n) : 'var(--color-fg-muted)';
       item(legendSymbol(n, f, 'var(--color-bg)'), n);
     });
-    if (o.marine) item(legendSymbol('Marine', 'var(--color-fg-muted)', 'var(--color-bg)'), 'DEM marine (not in GHCN-D)');
-    const ring = document.createElementNS(svgNS, 'svg');
-    ring.setAttribute('width', '16'); ring.setAttribute('height', '16'); ring.setAttribute('aria-hidden', 'true');
-    const c = document.createElementNS(svgNS, 'circle');
-    c.setAttribute('cx', '8'); c.setAttribute('cy', '8'); c.setAttribute('r', '6.5'); c.setAttribute('class', 'ri-demring');
-    ring.appendChild(c);
-    item(ring, 'On DEM’s list');
     if (o.hist) item(legendSymbol('COOP', 'var(--color-bg)', 'var(--color-fg-muted)'), 'Discontinued (hollow)');
 
     const scales = document.createElement('div');
@@ -350,10 +320,10 @@
       note.textContent = 'Hollow = no value';
       scales.appendChild(note);
     }
-    if (o.bg === 'gap_temp' || o.bg === 'gap_prcp') {
+    if (o.bg === 'gap_core') {
       const note = document.createElement('span');
       note.className = 'ri-leg-note';
-      note.textContent = o.bg === 'gap_temp' ? 'Faded: stations not measuring temperature' : 'Faded: stations not measuring precipitation';
+      note.textContent = 'Faded: CoCoRaHS and RAWS stations, which don’t count toward coverage';
       scales.appendChild(note);
     }
   });
@@ -393,7 +363,7 @@
     const ax = svg.append('g').attr('class', 'ri-axis').attr('transform', `translate(0,${n * (rowH + gap)})`);
     const perYear = (W - 4 - lab) / years.length;
     const every = perYear < 3.2 ? 25 : perYear < 5.5 ? 20 : 10;
-    const ticks = x.domain().filter((yr, i, a) => i === 0 || i === a.length - 1 || (a.length > 12 && yr % every === 0 && yr - a[0] > every / 2 && a[a.length - 1] - yr > every / 2));
+    const ticks = x.domain().filter((yr, i, a) => i === 0 || i === a.length - 1 || (a.length > 12 && yr % every === 0 && yr - a[0] > every * 0.8 && a[a.length - 1] - yr > every * 0.4));
     ax.selectAll('text').data(ticks).join('text').attr('x', (yr) => x(yr) + x.bandwidth() / 2).attr('y', 12)
       .attr('text-anchor', (yr, i) => (i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle')).text((yr) => yr);
     svg.append('rect').attr('class', 'ri-hit').attr('x', lab).attr('width', W - lab).attr('height', n * (rowH + gap))
@@ -411,70 +381,53 @@
       .on('pointerleave', () => RI.tipHide(tip));
   }
 
-  function miniLine(host, rows, key, label, unit, digits, tip) {
-    const pts = rows.filter((r) => r[key] !== null);
-    if (pts.length < 3) return false;
-    host.appendChild(mk('div', 'ri-mini-cap', label));
-    const W = Math.max(220, host.clientWidth || 300), H = 96, m = { l: 40, r: 8, t: 6, b: 18 };
-    const x = d3.scaleLinear().domain(d3.extent(rows, (r) => r.year)).range([m.l, W - m.r]);
-    const y = d3.scaleLinear().domain(d3.extent(pts, (r) => r[key])).nice(4).range([H - m.b, m.t]);
-    const svg = d3.select(host).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', label);
-    svg.append('g').attr('class', 'ri-grid').selectAll('line').data(y.ticks(3)).join('line')
-      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
-    svg.append('g').attr('class', 'ri-axis').selectAll('text').data(y.ticks(3)).join('text')
-      .attr('x', m.l - 6).attr('y', y).attr('dy', '0.35em').attr('text-anchor', 'end').text((v) => d3.format(digits ? '.1f' : 'd')(v));
-    const xt = x.ticks(Math.max(2, Math.floor(W / 90))).filter((v) => Number.isInteger(v));
-    svg.append('g').attr('class', 'ri-axis').selectAll('text').data(xt).join('text')
-      .attr('x', x).attr('y', H - 4).attr('text-anchor', 'middle').text((v) => v);
-    const line = d3.line().defined((r) => r[key] !== null).x((r) => x(r.year)).y((r) => y(r[key]));
-    const full = d3.range(d3.min(rows, (r) => r.year), d3.max(rows, (r) => r.year) + 1).map((yr) => rows.find((r) => r.year === yr) || { year: yr, [key]: null });
-    svg.append('path').attr('class', 'ri-line').attr('d', line(full)).style('stroke', dash.colors[0]);
-    const lone = full.filter((r, i) => r[key] !== null && (i === 0 || full[i - 1][key] === null) && (i === full.length - 1 || full[i + 1][key] === null));
-    svg.append('g').selectAll('circle').data(lone).join('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(r[key])).attr('r', 2.5).style('fill', dash.colors[0]);
-    const dot = svg.append('circle').attr('class', 'ri-hover-dot').attr('r', 4).style('fill', dash.colors[0]).style('opacity', 0);
-    svg.append('rect').attr('class', 'ri-hit').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H)
-      .on('pointermove', (ev) => {
-        const [mx] = d3.pointer(ev, svg.node());
-        const yr = Math.round(x.invert(mx));
-        const r = pts.reduce((a, q) => (Math.abs(q.year - yr) < Math.abs(a.year - yr) ? q : a), pts[0]);
-        dot.attr('cx', x(r.year)).attr('cy', y(r[key])).style('opacity', 1);
-        const [hx, hy] = d3.pointer(ev, tip.parentNode);
-        RI.tipShow(tip, tip.parentNode, hx, hy, [String(r.year), `${label}: ${d3.format(digits ? '.1f' : '.2f')(r[key])} ${unit}`]);
-      })
-      .on('pointerleave', () => { dot.style('opacity', 0); RI.tipHide(tip); });
-    return true;
+  // latest month with any value in a station's monthly file: [year index, month index]
+  function latestMonth(M) {
+    for (let i = M.years.length - 1; i >= 0; i--) {
+      for (let m = 11; m >= 0; m--) {
+        if (RI.EL_ORDER.some((k) => M.el[k] && M.el[k][i][m] !== null && M.el[k][i][m] !== undefined)) return [i, m];
+      }
+    }
+    return null;
+  }
+
+  function latestBlock(el, s) {
+    const rec = RI.monthly(s.id);
+    if (rec.status === 'loading') { el.appendChild(mk('p', 'ri-cap', 'Loading monthly values…')); return; }
+    if (rec.status !== 'ok') return;
+    const M = rec.data, at = latestMonth(M);
+    if (!at) return;
+    const [i, m] = at;
+    const box = mk('div', 'ri-latest');
+    box.setAttribute('data-source', 'monthly/' + s.id);
+    box.appendChild(mk('div', 'ri-mini-cap', `${RI.MONTH[m]} ${M.years[i]}` + (s.status === 'Active' ? ', latest complete month' : ', last month with data')));
+    const dl = mk('dl', 'ri-dl');
+    RI.EL_ORDER.forEach((k) => {
+      const v = M.el[k] ? M.el[k][i][m] : null;
+      if (v === null || v === undefined) return;
+      const nv = M.normals && M.normals[k] ? M.normals[k].v[m] : null;
+      let txt = RI.fmtV(k, v);
+      if (nv !== null && nv !== undefined) {
+        if (RI.EL[k].unit === 'in') { if (nv > (k === 'snow' ? 1 : 0.05)) txt += ` (${Math.round((100 * v) / nv)}% of normal)`; }
+        else txt += ` (${RI.fmtDep(k, v - nv)} vs normal)`;
+      }
+      const mk2 = M.miss && M.miss[RI.MISSKEY[k]] ? M.miss[RI.MISSKEY[k]][i][m] : null;
+      if (mk2) txt += ` · ${mk2} day${mk2 > 1 ? 's' : ''} missing`;
+      dl.appendChild(mk('dt', null, RI.EL[k].short));
+      dl.appendChild(mk('dd', null, txt));
+    });
+    box.appendChild(dl);
+    el.appendChild(box);
   }
 
   dash.draw('detail', (el) => {
-    const S = dash.data('stations'), A = dash.data('annual'), L = dash.data('dem_list');
+    const S = dash.data('stations'), A = dash.data('annual');
     if (S.status === 'loading') { el.classList.add('dash-skeleton'); return; }
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     if (S.status !== 'ok') { el.appendChild(mk('p', 'ri-fail', 'Failed to load')); return; }
     const tip = mk('div', 'ri-tip');
     const sel = RI.state.sel || '';
-
-    if (sel.startsWith('coops:') && L.status === 'ok') {
-      const d = L.data.find((r) => 'coops:' + r.coops_id === sel);
-      if (d) {
-        const where = 'dem_name=' + RI.enc(d.dem_name);
-        el.appendChild(mark(mk('h3', 'ri-detail-title', d.dem_name), 'dem_list', 'dem_name', where));
-        el.appendChild(mk('p', 'ri-detail-sub', 'NOAA CO-OPS tide station · ' + d.coops_id));
-        const dl = mk('dl', 'ri-dl');
-        const add = (k, v, f) => { dl.appendChild(mk('dt', null, k)); dl.appendChild(f ? mark(mk('dd', null, v), 'dem_list', f, where) : mk('dd', null, v)); };
-        add('Location', d.location, 'location');
-        add('Established', String(d.dem_est), 'dem_est');
-        add('Measures', d.parameters, 'parameters');
-        add('GHCN-Daily', d.note, 'note');
-        el.appendChild(dl);
-        const a = mk('a', 'ri-link', 'Station page on NOAA Tides & Currents');
-        a.href = d.url; a.rel = 'noopener'; a.target = '_blank';
-        el.appendChild(a);
-        el.appendChild(tip);
-        return;
-      }
-    }
-
     const s = S.data.find((r) => r.id === sel) || S.data.find((r) => r.id === 'USW00014765') || S.data[0];
     const where = 'id=' + RI.enc(s.id);
     const f = (tag, cls, text, field) => mark(mk(tag, cls, text), 'stations', field, where);
@@ -488,9 +441,9 @@
     const badges = mk('div', 'ri-badges');
     badges.appendChild(f('span', 'ri-badge ' + (s.status === 'Active' ? 'is-ok' : 'is-muted'), s.status === 'Active' ? 'Active' : 'Discontinued', 'status'));
     if (RI.yes(s.ushcn)) badges.appendChild(f('span', 'ri-badge', 'USHCN', 'ushcn'));
-    if (RI.yes(s.on_dem_list)) badges.appendChild(f('span', 'ri-badge', 'On DEM’s list', 'on_dem_list'));
     if (!RI.yes(s.in_ri)) badges.appendChild(f('span', 'ri-badge is-muted', s.state, 'state'));
     el.appendChild(badges);
+    if (s.note) el.appendChild(f('p', 'ri-note-box', s.note, 'note'));
 
     const dl = mk('dl', 'ri-dl');
     const row = (k, parts) => {
@@ -517,7 +470,6 @@
     if (s.status === 'Active' && RI.num(s.gap_days) >= 7) {
       row('Longest gap, last 2 years', [f('span', null, String(s.gap_days), 'gap_days'), ` days (${RI.fmtDate(s.gap_from)} – ${RI.fmtDate(s.gap_to)})`]);
     }
-    if (RI.yes(s.on_dem_list)) row('DEM listing', [f('span', null, s.dem_listed, 'dem_listed')]);
     el.appendChild(dl);
 
     const links = mk('p', 'ri-links');
@@ -528,10 +480,23 @@
     links.appendChild(a1); links.appendChild(document.createTextNode(' · ')); links.appendChild(a2);
     el.appendChild(links);
 
+    if (RI.yes(s.in_ri)) {
+      latestBlock(el, s);
+      const rec = RI.monthly(s.id);
+      if (rec.status === 'ok') {
+        const go = mk('a', 'ri-btn', RI.embedded() ? 'Monthly data and charts on the full page ↗' : 'Monthly data and charts ↓');
+        if (RI.embedded()) { go.href = './?station=' + encodeURIComponent(s.id) + '#station-data'; go.target = '_blank'; go.rel = 'noopener'; }
+        else {
+          go.href = '#station-data';
+          go.addEventListener('click', (e) => { e.preventDefault(); RI.scrollTo('#station-data'); });
+        }
+        el.appendChild(go);
+      }
+    }
+
     if (RI.yes(s.in_ri) && A.status === 'ok') {
       const rows = A.data.filter((r) => r.id === s.id).map((r) => ({
         year: +r.year, p: RI.num(r.prcp_pct) || 0, t: RI.num(r.temp_pct) || 0, pd: +r.prcp_days, td: +r.temp_days, days: +r.days,
-        pin: RI.num(r.prcp_in), tf: RI.num(r.tavg_f),
       }));
       if (rows.length) {
         const box = mk('div', 'ri-detail-charts');
@@ -541,11 +506,6 @@
         const sh = mk('div');
         box.appendChild(sh);
         strip(sh, rows, rows.some((r) => r.td > 0), tip);
-        const c1 = mk('div'), c2 = mk('div');
-        box.appendChild(c1); box.appendChild(c2);
-        miniLine(c1, rows, 'tf', 'Annual mean temperature', '°F', 1, tip);
-        miniLine(c2, rows, 'pin', 'Annual precipitation', 'in', 0, tip);
-        box.appendChild(mk('p', 'ri-cap', 'Annual values only for years with at least 95% of days reported. Raw station data, not adjusted for station moves or instrument changes.'));
       }
     }
     el.appendChild(tip);

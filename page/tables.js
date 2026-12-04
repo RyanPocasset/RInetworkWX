@@ -3,8 +3,9 @@
   const RI = window.RI;
   const DASH = '—';
 
+  // Any element with data-draw='kpi' shows one field of the one-row calculation named in its data-source.
   dash.draw('kpi', (el) => {
-    const K = dash.data('kpi');
+    const K = dash.data(el.getAttribute('data-source') || 'kpi');
     const f = el.getAttribute('data-field');
     if (!K || K.status === 'loading') { el.textContent = DASH; el.classList.add('dash-skeleton'); return; }
     el.classList.remove('dash-skeleton');
@@ -88,7 +89,9 @@
       tr.appendChild(td(s.elements));
       tr.appendChild(td(pct(s.cov_365), 'num'));
       tr.appendChild(td(s.gap_days, 'num'));
-      const go = () => { RI.select(s.id); document.querySelectorAll('#map').forEach((n) => n.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+      const go = () => {
+        if (document.querySelector('#map')) { RI.select(s.id); RI.scrollTo('#map'); } else window.open('./?station=' + s.id + '#map', '_blank', 'noopener');
+      };
       tr.addEventListener('click', go);
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
       tb.appendChild(tr);
@@ -100,7 +103,7 @@
   dash.draw('stable', (tb) => {
     const S = dash.data('stations');
     tb.replaceChildren();
-    if (!status(tb, S, 10)) return;
+    if (!status(tb, S, 9)) return;
     const qEl = document.querySelector('#tSearch'), nEl = document.querySelector('#tNet'), sEl = document.querySelector('#tStatus');
     const q = qEl ? qEl.value.trim().toLowerCase() : '';
     const net = nEl ? nEl.value : '';
@@ -124,7 +127,7 @@
     if (!rows.length) {
       const tr = document.createElement('tr');
       const c = td('No stations match these filters.');
-      c.colSpan = 10;
+      c.colSpan = 9;
       tr.appendChild(c);
       tb.appendChild(tr);
       return;
@@ -142,8 +145,7 @@
       tr.appendChild(td(RI.fmtDate(s.last_date), 'ri-date'));
       tr.appendChild(td(pct(s.cov_365), 'num'));
       tr.appendChild(td(RI.num(s.prcp_30d_in) === null ? null : d3.format('.2f')(s.prcp_30d_in), 'num'));
-      tr.appendChild(td(s.dem_flag));
-      const go = () => { RI.select(s.id); dash.draw('stable'); document.querySelectorAll('#map').forEach((n) => n.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+      const go = () => { RI.select(s.id); dash.draw('stable'); RI.scrollTo('#map'); };
       tr.addEventListener('click', go);
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
       tb.appendChild(tr);

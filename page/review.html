@@ -1,0 +1,86 @@
+<div class='ri'>
+  <header class='ri-head' id='overview'>
+    <h1 class='ri-title'>Station list review</h1>
+    <p class='ri-lede'>Working tables behind the Rhode Island Climate Data page: DEM’s station list checked against GHCN-Daily, active stations that aren’t on it, and the network figures logged at each NOAA update. For internal use; the public page doesn’t link here.</p>
+    <p class='ri-meta'>NOAA NCEI GHCN-Daily <span data-draw='kpi' data-source='kpi' data-field='ghcnd_version' data-row='0'>—</span>, data through <span data-draw='kpi' data-source='kpi' data-field='window_end' data-row='0'>—</span>. <a class='ri-link' href='./'>Rhode Island Climate Data</a></p>
+  </header>
+
+  <div class='ri-tiles' id='tiles'>
+    <div class='ri-tile' id='tile-dem'>
+      <div class='ri-tile-label'>DEM-listed land stations found in GHCN-Daily</div>
+      <div class='ri-tile-value'><span data-draw='kpi' data-source='demkpi' data-field='dem_land_in_ghcnd' data-row='0'>—</span> of <span data-draw='kpi' data-source='demkpi' data-field='dem_land' data-row='0'>—</span></div>
+      <div class='ri-tile-sub'>Plus <span data-draw='kpi' data-source='demkpi' data-field='dem_marine' data-row='0'>—</span> NOAA tide stations, which GHCN-Daily doesn’t carry</div>
+    </div>
+    <div class='ri-tile' id='tile-unlisted'>
+      <div class='ri-tile-label'>Active stations not on DEM’s list</div>
+      <div class='ri-tile-value' data-draw='kpi' data-source='demkpi' data-field='unlisted_n' data-row='0'>—</div>
+      <div class='ri-tile-sub'>Other than CoCoRaHS volunteers</div>
+    </div>
+    <div class='ri-tile' id='tile-temp'>
+      <div class='ri-tile-label'>Active stations measuring temperature</div>
+      <div class='ri-tile-value' data-draw='kpi' data-source='kpi' data-field='ri_active_temp' data-row='0'>—</div>
+      <div class='ri-tile-sub'>Of <span data-draw='kpi' data-source='kpi' data-field='ri_active' data-row='0'>—</span> active Rhode Island stations</div>
+    </div>
+  </div>
+
+  <section class='ri-sec' id='official'>
+    <h2 class='ri-h2'>DEM’s station list, checked against GHCN-Daily</h2>
+    <p class='ri-sub'>Each station on the Weather Stations page at dem.ri.gov (as updated Sep 14, 2026, with the later corrections recorded in dem_stations.json), matched to its GHCN-Daily or NOAA CO-OPS ID. Precip and temp days are the share of the last 365 days with that element in GHCN-Daily.</p>
+    <div class='ri-tablewrap'>
+      <table class='ri-table' id='dem-table' data-source='dem_list' data-row-key='dem_name'>
+        <thead><tr>
+          <th data-field='dem_name'>DEM listing</th>
+          <th data-field='kind'>Type</th>
+          <th data-field='id_display'>Station ID</th>
+          <th data-field='ghcn_network'>GHCN-D network</th>
+          <th data-field='dem_est' class='num'>DEM est.</th>
+          <th data-field='ghcn_from' class='num'>GHCN-D since</th>
+          <th data-field='ghcn_last_report'>Last report</th>
+          <th data-field='prcp_cov_365' class='num'>Precip days</th>
+          <th data-field='temp_cov_365' class='num'>Temp days</th>
+          <th data-field='note'>Notes</th>
+        </tr></thead>
+        <tbody data-draw='demtable'></tbody>
+      </table>
+    </div>
+    <h3 class='ri-h3 ri-gap-top' id='unlisted-head'>Reporting to GHCN-Daily but not on DEM’s list</h3>
+    <p class='ri-cap'>Stations other than CoCoRaHS that reported in the last 60 days. The <span data-draw='kpi' data-source='demkpi' data-field='cocorahs_active' data-row='0'>—</span> active CoCoRaHS volunteers are on the public page’s map and station table. Click a row to open the station on the public page.</p>
+    <div class='ri-tablewrap'>
+      <table class='ri-table' id='unlisted-table' data-source='stations' data-row-key='id'>
+        <thead><tr>
+          <th data-field='name'>Station</th>
+          <th data-field='id'>ID</th>
+          <th data-field='network'>Network</th>
+          <th data-field='town'>Town</th>
+          <th data-field='elev_ft' class='num'>Elev. (ft)</th>
+          <th data-field='first_year' class='num'>Since</th>
+          <th data-field='elements'>Data</th>
+          <th data-field='cov_365' class='num'>Days with data, last 365</th>
+          <th data-field='gap_days' class='num'>Longest gap, 2 yrs (days)</th>
+        </tr></thead>
+        <tbody data-draw='unlisted'></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='history-log'>
+    <h2 class='ri-h2'>Network health, update by update</h2>
+    <p class='ri-sub'>Each time NOAA publishes new GHCN-Daily data, the automatic refresh logs these figures, so the lines grow one point per update.</p>
+    <div class='ri-chart' id='history-chart' data-draw='history' data-source='history'></div>
+  </section>
+
+  <section class='ri-sec' id='downloads'>
+    <h2 class='ri-h2'>Data files</h2>
+    <p class='ri-sub'>Rebuilt with every GHCN-Daily update.</p>
+    <ul class='site-downloads'>
+      <li><a href='data/dem_list.csv'>dem_list.csv</a>: DEM’s list matched to GHCN-Daily and NOAA CO-OPS, with notes</li>
+      <li><a href='data/stations.csv'>stations.csv</a>: every Rhode Island station, plus active stations near the state line, with record and reporting statistics</li>
+      <li><a href='data/annual.csv'>annual.csv</a>: days with data and annual values for each Rhode Island station and year</li>
+      <li><a href='data/network_history.csv'>network_history.csv</a>: the network figures at each logged update</li>
+      <li><a href='data/monthly_index.json'>monthly_index.json</a>: stations with monthly values, with their years and normals; each station’s file is data/monthly/&lt;GHCN ID&gt;.json</li>
+    </ul>
+  </section>
+</div>
+<script src='core.js'></script>
+<script src='tables.js'></script>
+<script src='history.js'></script>

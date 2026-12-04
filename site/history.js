@@ -28,9 +28,15 @@
     wrap.className = 'site-hist-grid';
     el.appendChild(wrap);
     const last = rows[rows.length - 1];
-    SERIES.forEach((s) => {
+    // lay out every card before measuring any of them: the grid widens a lone card to the full row
+    const cards = SERIES.map(() => {
       const card = document.createElement('div');
       card.className = 'site-hist-card';
+      wrap.appendChild(card);
+      return card;
+    });
+    SERIES.forEach((s, si) => {
+      const card = cards[si];
       const lab = document.createElement('div');
       lab.className = 'ri-tile-label';
       lab.textContent = s.label;
@@ -41,7 +47,6 @@
       val.setAttribute('data-field', s.key);
       val.setAttribute('data-row', String(H.data.indexOf(H.data.find((r) => r.window_end === last.window_end))));
       card.append(lab, val);
-      wrap.appendChild(card);
       const sub = document.createElement('div');
       sub.className = 'ri-tile-sub';
       if (rows.length < 2) {
