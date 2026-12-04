@@ -1,9 +1,9 @@
-name: Refresh station data
+name: Refresh climate data
 
 on:
   schedule:
-    # Times are UTC. Each run asks NOAA whether a new GHCN-Daily release is out; if not, it stops
-    # after that check (about 30 seconds). To check less often, change the line below, e.g.
+    # Times are UTC. Each run asks NOAA whether a new GHCN-Daily or nClimDiv release is out; if not, it
+    # stops after that check (about 30 seconds). To check less often, change the line below, e.g.
     #   once a day:          "41 19 * * *"
     #   Mondays only:        "41 19 * * 1"
     #   1st of each month:   "41 19 1 * *"
@@ -17,11 +17,13 @@ on:
       - "pipeline/**"
       - "static/**"
       - "dem_stations.json"
+      - "station_names.json"
+      - "station_notes.json"
       - "requirements.txt"
       - ".github/workflows/refresh.yml"
 
 permissions:
-  contents: write   # commit the network-history row
+  contents: write   # commit the network-history row and new nClimDiv data
   pages: write      # publish the site
   id-token: write   # required by deploy-pages
 
@@ -46,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Check for a new GHCN-Daily release
+      - name: Check for new NOAA data
         id: check
         run: python pipeline/check_version.py >> "$GITHUB_OUTPUT"
 
@@ -54,20 +56,30 @@ jobs:
         if: steps.check.outputs.go == 'true'
         run: python pipeline/fetch.py
 
+      - name: Update statewide and county data (nClimDiv)
+        if: steps.check.outputs.go == 'true'
+        # if NOAA's nClimDiv server is down, keep the copy in static/ and carry on
+        continue-on-error: true
+        run: python pipeline/build_climdiv.py
+
       - name: Build data files
         if: steps.check.outputs.go == 'true'
-        run: python pipeline/build_data.py
+        run: |
+          python pipeline/build_data.py
+          python pipeline/build_monthly.py
 
-      - name: Commit the network-history row
-        if: steps.check.outputs.go == 'true' && steps.check.outputs.changed == 'true'
+      - name: Commit the network-history row and new nClimDiv data
+        if: steps.check.outputs.go == 'true' && (steps.check.outputs.changed == 'true' || steps.check.outputs.climdiv_changed == 'true')
         env:
           VERSION: ${{ steps.check.outputs.version }}
+          CLIMDIV: ${{ steps.check.outputs.climdiv_version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add history/network_history.csv
+          git add history/network_history.csv static/climdiv_ri.json
           if ! git diff --cached --quiet; then
-            git commit -m "Log GHCN-Daily $VERSION"
+            if git diff --cached --quiet -- history/network_history.csv; then MSG="Update nClimDiv $CLIMDIV"; else MSG="Log GHCN-Daily $VERSION"; fi
+            git commit -m "$MSG"
             git pull --rebase --autostash
             git push
           fi
