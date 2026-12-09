@@ -168,3 +168,7 @@ commit `history/network_history.csv` afterward or reset it.
 
 NOAA, USGS and Census data are U.S. government works in the public domain. d3 is © Mike Bostock,
 ISC license.
+
+## License
+
+© 2026 Pocasset Pokanoket Land Trust. All rights reserved. You're welcome to use the site, link to it and embed it unchanged with its credit; the code, text and data aren't licensed for reuse without permission. Third-party data and libraries keep their own terms. See [`LICENSE`](LICENSE).
