@@ -10,27 +10,33 @@ program, as the replacement for DEM's Weather Stations page.
 
 | Page | What it is |
 |---|---|
-| `https://<your-account>.github.io/<this-repo>/` | **Rhode Island Climate Data**, the public page |
-| `…/map.html` | The station map and its panel only, for embedding |
-| `…/review.html` | Internal: DEM's station list checked against GHCN-Daily, active stations missing from it, and the network figures logged at each update. Not linked from the public page and marked `noindex`, but public like the rest of the site. |
+| `https://<your-account>.github.io/<this-repo>/` | **Rhode Island Climate Data**, the public page with every section |
+| `…/weather-stations.html` | For DEM's Weather Stations page: Monthly Station Data, Station Map, Current Station Coverage, Historical Station Coverage, Data Files, and Definitions, Methods, and Caveats, without the page header |
+| `…/climate-maps.html` | For DEM's Climate Maps page: Monthly State and County Maps |
+| `…/map.html` | The station map and its panel only |
+| `…/review.html` | Internal: DEM's station list checked against GHCN-Daily, active stations missing from it, the table of all Rhode Island stations, and the network figures logged at each update. Not linked from the public page and marked `noindex`, but public like the rest of the site. |
 | `…/?station=USC00374266#station-data` | Deep link: opens the page with a station selected |
 
 ## What's on the public page
 
-- **Weather stations**: every Rhode Island station in GHCN-Daily by network, shaded by distance to the
-  nearest active airport, COOP or USCRN station. Click one for its details, its latest month and a
-  record of the days it reported.
-- **Monthly station data**: one station at a time, computed from its daily GHCN-Daily record. Pick an
-  element (average, maximum or minimum temperature, precipitation, snowfall, heating or cooling degree
-  days) and a month or the year. Tiles, a chart across all years with a straight-line trend, and a
-  year-by-month table colored by departure from the 1991–2020 normal. Download any station as CSV.
-- **Statewide and county climate**: the same viewer for NOAA's nClimDiv (Rhode Island and each county,
-  1895 to present, adjusted), with a county map of one month's departures and a summary of that month's
-  values, departures and ranks.
-- **Station coverage**: land closest to each active airport, COOP and USCRN station (including stations
-  in CT, MA and NY within 30 km), and the elevation of the land against the stations.
-- **The network over time**: each COOP, airport, USCRN and RAWS station's record, year by year.
-- **All Rhode Island stations**: a sortable, searchable table.
+In this order (the two embed pages carry the same sections):
+
+- **Monthly Station Data**: one active station at a time, computed from its daily GHCN-Daily record.
+  Pick an element (average, maximum or minimum temperature, precipitation, snowfall, heating or cooling
+  degree days) and a month or the year. Tiles, a chart across all years with a straight-line trend, and
+  a year-by-month table colored by departure from the 1991–2020 normal. Download any station as CSV.
+- **Station Map**: every active Rhode Island station in GHCN-Daily by network, shaded by distance to the
+  nearest active airport, COOP or USCRN station, with terrain shown for Rhode Island only. Click one for
+  its details, its latest month and a record of the days it reported. Discontinued stations are left
+  off; a station that is only out of service stays on, hollow (see `station_status.json`).
+- **Current Station Coverage**: land closest to each active airport, COOP and USCRN station, in square
+  miles (stations across the state line count), and the elevation of the land against the stations.
+- **Historical Station Coverage**: each COOP, airport, USCRN and RAWS station's record, year by year;
+  stations still reporting are in bold.
+- **Monthly State and County Maps**: NOAA's nClimDiv for Rhode Island and each county, 1895 to present,
+  with a county map of one month's departures, a summary of that month's values, departures and ranks,
+  and the same chart and table as the station data.
+- **Data Files** and **Definitions, Methods, and Caveats**.
 
 The layout of the two monthly viewers follows the Rutgers NJ State Climate Office's
 [monthly station data](https://climate.rutgers.edu/monthly-data) and
@@ -84,16 +90,30 @@ the Actions tab.
 
 ## Putting it on DEM's site
 
-Either link to the full page, or put the map in an iframe:
+Each DEM page gets one iframe. The embed pages report their height to the page around them, so the
+iframe can grow to fit them instead of scrolling. Paste the iframe, plus the script once per page:
 
 ```html
-<iframe src="https://<your-account>.github.io/<this-repo>/map.html"
-        title="Rhode Island weather stations" width="100%" height="1000"
-        style="border:0" loading="lazy"></iframe>
+<!-- Weather Stations page -->
+<iframe src="https://<your-account>.github.io/<this-repo>/weather-stations.html"
+        title="Rhode Island weather stations" style="width:100%;height:4200px;border:0" loading="lazy"></iframe>
+
+<!-- Climate Maps page -->
+<iframe src="https://<your-account>.github.io/<this-repo>/climate-maps.html"
+        title="Rhode Island monthly state and county maps" style="width:100%;height:2200px;border:0" loading="lazy"></iframe>
+
+<!-- once per page: let each iframe take its content's height -->
+<script>
+window.addEventListener('message', function (e) {
+  if (e.origin !== 'https://<your-account>.github.io' || !e.data || e.data.type !== 'rinetworkwx-height') return;
+  var f = document.querySelector('iframe[src*="/' + e.data.page + '.html"]');
+  if (f) f.style.height = e.data.height + 'px';
+});
+</script>
 ```
 
-Both follow the reader's light or dark setting. The embedded map links to the full page for each
-station's monthly data.
+If the site can't take a script, the fixed heights above fit a desktop browser; narrower screens scroll
+inside the frame. Both follow the reader's light or dark setting.
 
 ## Repository layout
 
@@ -106,12 +126,12 @@ station's monthly data.
 | `pipeline/build_climdiv.py` | Downloads a new nClimDiv release and keeps Rhode Island's rows in `static/climdiv_ri.json`. |
 | `pipeline/build_data.py` | Station list, coverage, annual record and DEM-list check: writes `_site/data/`. |
 | `pipeline/build_monthly.py` | Monthly summaries for every station: `_site/data/monthly/<GHCN ID>.json` and `monthly_index.json`. |
-| `pipeline/build_site.py` | Assembles `_site/` (`index.html`, `map.html`, `review.html`, data, scripts). |
+| `pipeline/build_site.py` | Assembles `_site/`: `index.html`, the embed pages (`weather-stations.html`, `climate-maps.html`, `map.html`), `review.html`, data and scripts. |
 | `pipeline/build_static.py` | Rebuilds the layers that don't change with the weather, including counties (`build_counties.py`) and NOAA's 1991–2020 station normals (`build_normals.py`). |
 | `static/` | Boundaries, shaded relief, elevation, the ~1 km coverage grid, counties, station normals and the nClimDiv extract. |
 | `dem_stations.json` | The stations on DEM's Weather Stations page, matched to GHCN-Daily or NOAA CO-OPS IDs (used on the review page). |
 | `station_names.json` | Display names: NCEI's current names where GHCN-Daily's station list lags (it still calls T.F. Green "Providence"). |
-| `station_notes.json` | Short public notes shown in a station's panel and viewer: moves, outages, record gaps. **Edit freely.** |
+| `station_status.json` | Stations that have stopped reporting but are expected back (now Newport State Airport). They stay on the map and in the Monthly Station Data list, marked out of service. Remove an ID once it reports again or is retired. |
 | `history/network_history.csv` | One row of network figures per GHCN-Daily release (written by the workflow). |
 
 ### Static layers
@@ -150,7 +170,8 @@ commit `history/network_history.csv` afterward or reset it.
   record's average where there's none) in standard deviations.
 - **nClimDiv**: NOAA's area averages over the state and each county from the 5 km nClimGrid, adjusted for
   station moves and instrument changes; statewide degree days are population-weighted. No snowfall.
-- **Active**: any precipitation or temperature value in the 60 days ending on the data date.
+- **Active**: any precipitation or temperature value in the 60 days ending on the data date. Stations
+  listed in `station_status.json` stay on the map and in the lists as out of service.
 - **Station coverage**: active airport, COOP and USCRN stations, counting those in CT, MA and NY within
   30 km. CoCoRaHS and RAWS stations are on the map but don't count. Distance is straight-line over a ~1 km
   grid and ignores elevation, the coast and land cover.

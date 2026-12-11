@@ -18,7 +18,7 @@ on:
       - "static/**"
       - "dem_stations.json"
       - "station_names.json"
-      - "station_notes.json"
+      - "station_status.json"
       - "requirements.txt"
       - ".github/workflows/refresh.yml"
 

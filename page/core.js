@@ -7,6 +7,9 @@
     if (/^[A-Z0-9]{11}$/.test(q.get('station') || '')) RI.state.sel = q.get('station');
   } catch (e) { /* no query string support: keep the default station */ }
   RI.embedded = () => document.body.classList.contains('embed-map');
+  RI.KM_MI = 0.621371; // distances are computed in km and shown in miles
+  // stations shown on the map and in the Monthly Station Data list: active, or temporarily out of service
+  RI.listed = (s) => !!s && (s.status === 'Active' || s.out_of_service === true || s.out_of_service === 'true');
 
   RI.yes = (v) => v === true || v === 'true' || v === 1 || v === '1';
   RI.num = (v) => (v === null || v === undefined || v === '' || Number.isNaN(+v) ? null : +v);
@@ -188,7 +191,9 @@
         core_ge200: core.filter((s) => +s.elev_ft >= 200).length,
         pct_land_ge200: Math.round(100 * d3.sum(elev_hist.filter((b) => +b.lo_ft >= 200), (b) => +b.share)),
         pct_land_gt10_core: Math.round((100 * d3.sum(grid.filter((g) => +g.d_core_km > 10), (g) => +g.land_km2)) / land),
+        pct_land_gt5mi_core: Math.round((100 * d3.sum(grid.filter((g) => +g.d_core_km * RI.KM_MI > 5), (g) => +g.land_km2)) / land),
         max_gap_km: far ? +far.d_core_km : null,
+        max_gap_mi: far ? Math.round(+far.d_core_km * RI.KM_MI * 10) / 10 : null,
         max_gap_town: far ? far.town : null,
         cluster_n: cl ? cl.n : 0,
         cluster_town: cl ? cl.s.town : null,
@@ -219,7 +224,7 @@
 
   dash.calc('rep', {
     title: 'Land closest to each station',
-    description: 'Rhode Island land (km² and % of the state) whose nearest active airport, COOP or USCRN station is each station, counting stations in CT, MA and NY within 30 km.',
+    description: 'Rhode Island land (square miles and % of the state) whose nearest active airport, COOP or USCRN station is each station, counting stations across the state line within 30 km.',
     inputs: ['grid', 'stations'],
     fn: (grid, stations) => {
       const by = new Map(stations.map((s) => [s.id, s]));
@@ -228,7 +233,7 @@
         .map(([id, a]) => {
           const s = by.get(id) || {};
           return { id, name: s.name, network: s.network, state: s.state, elev_ft: s.elev_ft, temp: s.active_temp,
-            area_km2: Math.round(a), share_pct: Math.round((1000 * a) / land) / 10 };
+            area_km2: Math.round(a), area_mi2: Math.round(a * 0.386102), share_pct: Math.round((1000 * a) / land) / 10 };
         })
         .sort((a, b) => b.area_km2 - a.area_km2);
     },
@@ -236,7 +241,7 @@
 
   // ---------- controls: listen only
   const on = (sel, ev, fn) => document.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
-  on('#bgLayer, #colorBy, #showHist', 'change', () => { dash.draw('map'); dash.draw('legend'); });
+  on('#bgLayer, #colorBy', 'change', () => { dash.draw('map'); dash.draw('legend'); });
   on('#histEl', 'change', () => dash.draw('gantt'));
   on('#tSearch', 'input', () => dash.draw('stable'));
   on('#tNet, #tStatus', 'change', () => dash.draw('stable'));

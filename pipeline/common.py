@@ -17,7 +17,7 @@ DATA_OUT = SITE / "data"
 HISTORY = ROOT / "history" / "network_history.csv"
 DEM_LIST = ROOT / "dem_stations.json"
 NAMES = ROOT / "station_names.json"   # display names (NCEI's current names where GHCN-D's station list lags)
-NOTES = ROOT / "station_notes.json"   # short public notes shown in a station's panel
+STATUS = ROOT / "station_status.json"  # stations temporarily out of service, kept on the map and in the lists
 
 GHCND = "https://www.ncei.noaa.gov/pub/data/ghcn/daily"
 ACTIVE_DAYS = 60        # a station is "active" with any precipitation or temperature report in this many days
@@ -111,9 +111,9 @@ def load_names():
     return json.load(open(NAMES, encoding="utf-8"))["names"] if NAMES.exists() else {}
 
 
-def load_notes():
-    """GHCN ID -> public note from station_notes.json."""
-    return json.load(open(NOTES, encoding="utf-8"))["notes"] if NOTES.exists() else {}
+def load_out_of_service():
+    """GHCN IDs listed as temporarily out of service in station_status.json."""
+    return set(json.load(open(STATUS, encoding="utf-8")).get("out_of_service", [])) if STATUS.exists() else set()
 
 
 def display_name(sid, ghcn_name, names):

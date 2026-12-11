@@ -2,7 +2,7 @@
   <header class='ri-head' id='overview'>
     <p class='ri-brand'><span class='ri-brand-mark'>PPLT AGIKS</span> · Pocasset Pokanoket Land Trust</p>
     <h1 class='ri-title'>Rhode Island Climate Data</h1>
-    <p class='ri-lede' id='lede'>Monthly temperature, precipitation, snowfall and heating and cooling degree days for Rhode Island, its five counties and <b data-draw='kpi' data-source='climkpi' data-field='n_stations' data-row='0'>—</b> weather stations, with records back to <span data-draw='kpi' data-source='climkpi' data-field='first_year' data-row='0'>—</span>. Statewide, <span data-draw='kpi' data-source='climkpi' data-field='month_label' data-row='0'>—</span> averaged <b data-draw='kpi' data-source='climkpi' data-field='tavg_txt' data-row='0'>—</b>, <span data-draw='kpi' data-source='climkpi' data-field='tavg_cmp' data-row='0'>—</span>, with <b data-draw='kpi' data-source='climkpi' data-field='prcp_txt' data-row='0'>—</b> of precipitation (<span data-draw='kpi' data-source='climkpi' data-field='prcp_pct' data-row='0'>—</span> of normal).</p>
+    <p class='ri-lede' id='lede'>Monthly temperature, precipitation, snowfall and heating and cooling degree days for Rhode Island, its five counties and <b data-draw='kpi' data-source='idxkpi' data-field='n_stations' data-row='0'>—</b> weather stations, with records back to <span data-draw='kpi' data-source='idxkpi' data-field='first_year' data-row='0'>—</span>. Statewide, <span data-draw='kpi' data-source='climkpi' data-field='month_label' data-row='0'>—</span> averaged <b data-draw='kpi' data-source='climkpi' data-field='tavg_txt' data-row='0'>—</b>, <span data-draw='kpi' data-source='climkpi' data-field='tavg_cmp' data-row='0'>—</span>, with <b data-draw='kpi' data-source='climkpi' data-field='prcp_txt' data-row='0'>—</b> of precipitation (<span data-draw='kpi' data-source='climkpi' data-field='prcp_pct' data-row='0'>—</span> of normal).</p>
     <p class='ri-meta'>Produced by PPLT AGIKS for RIDEM’s climatology program. Station data: NOAA NCEI GHCN-Daily <span data-draw='kpi' data-source='kpi' data-field='ghcnd_version' data-row='0'>—</span>, through <span data-draw='kpi' data-source='kpi' data-field='window_end' data-row='0'>—</span>. Statewide and county data: NOAA nClimDiv, released <span data-draw='kpi' data-source='climkpi' data-field='climdiv_release' data-row='0'>—</span>.</p>
   </header>
 
@@ -28,9 +28,9 @@
       <div class='ri-tile-sub'>Active · <span data-draw='kpi' data-source='kpi' data-field='core_temp' data-row='0'>—</span> measure temperature</div>
     </div>
     <div class='ri-tile' id='tile-gap'>
-      <div class='ri-tile-label'>Land more than 10 km from one of them</div>
-      <div class='ri-tile-value'><span data-draw='kpi' data-source='kpi' data-field='pct_land_gt10_core' data-row='0'>—</span>%</div>
-      <div class='ri-tile-sub'>Farthest: <span data-draw='kpi' data-source='kpi' data-field='max_gap_town' data-row='0'>—</span>, <span data-draw='kpi' data-source='kpi' data-field='max_gap_km' data-row='0'>—</span> km</div>
+      <div class='ri-tile-label'>Land more than 5 miles from one of them</div>
+      <div class='ri-tile-value'><span data-draw='kpi' data-source='kpi' data-field='pct_land_gt5mi_core' data-row='0'>—</span>%</div>
+      <div class='ri-tile-sub'>Farthest: <span data-draw='kpi' data-source='kpi' data-field='max_gap_town' data-row='0'>—</span>, <span data-draw='kpi' data-source='kpi' data-field='max_gap_mi' data-row='0'>—</span> mi</div>
     </div>
     <div class='ri-tile' id='tile-record'>
       <div class='ri-tile-label'>Longest active record</div>
@@ -39,39 +39,9 @@
     </div>
   </div>
 
-  <section class='ri-sec' id='map'>
-    <h2 class='ri-h2'>Weather stations</h2>
-    <p class='ri-sub'>Every Rhode Island station in NOAA’s GHCN-Daily archive. Hover for details and click a station for its record and monthly data. Shading shows the distance to the nearest active airport, COOP or USCRN station, the networks that carry the long-term climate record; stations across the state line count toward it.</p>
-    <div class='ri-controls' id='map-controls'>
-      <label class='ri-ctl'>Shading
-        <select class='dash-select' id='bgLayer' aria-label='Map shading'>
-          <option value='gap_core' selected>Distance to an airport, COOP or USCRN station</option>
-          <option value='elev'>Elevation</option>
-          <option value='none'>Terrain only</option>
-        </select>
-      </label>
-      <label class='ri-ctl'>Station color
-        <select class='dash-select' id='colorBy' aria-label='Station color'>
-          <option value='network' selected>Network</option>
-          <option value='record'>Years of record</option>
-          <option value='cov'>Days with data, last 365</option>
-          <option value='p30'>Precipitation, last 30 days</option>
-        </select>
-      </label>
-      <label class='ri-check'><input type='checkbox' id='showHist'> Discontinued stations</label>
-    </div>
-    <div class='ri-mapwrap'>
-      <div class='ri-mapcol'>
-        <div class='ri-legend' id='map-legend' data-draw='legend' data-source='stations grid'></div>
-        <div class='ri-map' id='station-map' data-draw='map' data-source='stations grid basemap'></div>
-      </div>
-      <aside class='ri-detail' id='station-detail' data-draw='detail' data-source='stations annual monthly_index'></aside>
-    </div>
-  </section>
-
   <section class='ri-sec' id='station-data'>
-    <h2 class='ri-h2'>Monthly station data</h2>
-    <p class='ri-sub'>One station at a time, computed from its daily record in GHCN-Daily. Choose a station here or on the map and an element; the buttons above the chart choose the month, or the whole year.</p>
+    <h2 class='ri-h2'>Monthly Station Data</h2>
+    <p class='ri-sub'>Every active station in <a href='https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily' target='_blank' rel='noopener'>NOAA’s Global Historical Climatology Network-Daily (GHCNd)</a> archive. Choose a station, an element, and whether to display the observed value or the departure from normal. Buttons above the chart select a specific month or the whole year.</p>
     <div class='ri-controls'>
       <label class='ri-ctl'>Station
         <select class='dash-select cv-station' id='cvStation' aria-label='Station'></select>
@@ -97,9 +67,71 @@
     <div class='cv' id='cv-station' data-draw='stdata' data-source='monthly_index stations'></div>
   </section>
 
+  <section class='ri-sec' id='map'>
+    <h2 class='ri-h2'>Station Map</h2>
+    <p class='ri-sub'>Every active station in <a href='https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily' target='_blank' rel='noopener'>NOAA’s Global Historical Climatology Network-Daily (GHCNd)</a> archive. Hover for details and click a station for its historical record and monthly data. Shading shows the distance to the nearest active airport, Cooperative Observer Program (COOP), or U.S. Climate Reference Network (USCRN) station. Stations across the state line count towards coverage.</p>
+    <div class='ri-controls' id='map-controls'>
+      <label class='ri-ctl'>Shading
+        <select class='dash-select' id='bgLayer' aria-label='Map shading'>
+          <option value='gap_core' selected>Distance to a Station</option>
+          <option value='elev'>Elevation</option>
+          <option value='none'>Terrain only</option>
+        </select>
+      </label>
+      <label class='ri-ctl'>Option
+        <select class='dash-select' id='colorBy' aria-label='Station color'>
+          <option value='network' selected>Network</option>
+          <option value='record'>Years of record</option>
+          <option value='cov'>Days with data, last 365</option>
+        </select>
+      </label>
+    </div>
+    <div class='ri-mapwrap'>
+      <div class='ri-mapcol'>
+        <div class='ri-legend' id='map-legend' data-draw='legend' data-source='stations grid'></div>
+        <div class='ri-map' id='station-map' data-draw='map' data-source='stations grid basemap'></div>
+      </div>
+      <aside class='ri-detail' id='station-detail' data-draw='detail' data-source='stations annual monthly_index'></aside>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='coverage'>
+    <h2 class='ri-h2'>Current Station Coverage</h2>
+    <p class='ri-lede2' id='coverage-lede'>Coverage exclusively counts active airport, Cooperative Observer Program (COOP), or U.S. Climate Reference Network (USCRN) stations. <b><span data-draw='kpi' data-source='kpi' data-field='pct_land_ge200' data-row='0'>—</span>%</b> of Rhode Island’s land area lies above 200 ft, but only <b data-draw='kpi' data-source='kpi' data-field='core_ge200' data-row='0'>—</b> of the state’s <b data-draw='kpi' data-source='kpi' data-field='ri_active_core' data-row='0'>—</b> active stations are sited above 200 ft.</p>
+    <div class='ri-cards2'>
+      <div class='ri-card' id='rep-card'>
+        <h3 class='ri-h3'>Land closest to each active station</h3>
+        <p class='ri-cap'>Rhode Island land in square miles and as a share of the state, by nearest active airport, COOP or USCRN station, counting stations in Connecticut and Massachusetts within 19 miles. Click a Rhode Island station to find it on the map.</p>
+        <div class='ri-chart' id='rep-chart' data-draw='rep' data-source='rep'></div>
+      </div>
+      <div class='ri-card' id='elev-card'>
+        <h3 class='ri-h3'>Elevation of the land and of the stations</h3>
+        <p class='ri-cap'>Bars: share of Rhode Island’s land in each 50-ft band (USGS 3DEP). Symbols: Rhode Island’s active airport, COOP and USCRN stations at their elevations.</p>
+        <div class='ri-chart' id='elev-chart' data-draw='elev' data-source='elev_hist stations'></div>
+      </div>
+    </div>
+  </section>
+
+  <section class='ri-sec' id='history'>
+    <h2 class='ri-h2'>Historical Station Coverage</h2>
+    <div class='ri-controls'>
+      <label class='ri-ctl'>Element
+        <select class='dash-select' id='histEl' aria-label='Element'>
+          <option value='temp' selected>Temperature</option>
+          <option value='prcp'>Precipitation</option>
+        </select>
+      </label>
+    </div>
+    <div class='ri-card' id='gantt-card'>
+      <h3 class='ri-h3'>Each station’s record: COOP, airport, USCRN and RAWS</h3>
+      <p class='ri-cap'>Share of days with data each year, from light (few) to full. Station names in bold are still reporting. Some gaps are paper records that haven’t been digitized into GHCN-Daily yet, not missing observations. Click a reporting station to find it on the map.</p>
+      <div class='ri-chart' id='gantt-chart' data-draw='gantt' data-source='annual stations'></div>
+    </div>
+  </section>
+
   <section class='ri-sec' id='statewide'>
-    <h2 class='ri-h2'>Statewide and county climate</h2>
-    <p class='ri-sub'>NOAA’s Climate Divisional Dataset (nClimDiv): monthly averages over Rhode Island and each county since 1895, from a 5 km grid built from station data and adjusted for station moves and instrument changes. Click a county, or the water for the whole state, and step through the months beside the map.</p>
+    <h2 class='ri-h2'>Monthly State and County Maps</h2>
+    <p class='ri-sub'><a href='https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00005' target='_blank' rel='noopener'>NOAA’s U.S. Climate Divisional Dataset (nClimDiv)</a>. The map displays monthly averages for Rhode Island and each county since 1895 from a 5 km grid, built from station data and adjusted for station moves and instrument changes. Click a county, or the water for the whole state, and step through each month beside the map.</p>
     <div class='ri-controls'>
       <label class='ri-ctl'>Location
         <select class='dash-select' id='dvRegion' aria-label='Location'>
@@ -133,80 +165,9 @@
     <div class='cv ri-gap-top' id='cv-div' data-draw='divdata' data-source='climdiv'></div>
   </section>
 
-  <section class='ri-sec' id='coverage'>
-    <h2 class='ri-h2'>Station coverage</h2>
-    <p class='ri-lede2' id='coverage-lede'>Coverage counts the airport, COOP and USCRN stations, which carry the long-term climate record. <b><span data-draw='kpi' data-source='kpi' data-field='pct_land_ge200' data-row='0'>—</span>%</b> of Rhode Island’s land lies above 200 ft, but only <b data-draw='kpi' data-source='kpi' data-field='core_ge200' data-row='0'>—</b> of the state’s <span data-draw='kpi' data-source='kpi' data-field='ri_active_core' data-row='0'>—</span> active stations in those networks do, and <span data-draw='kpi' data-source='kpi' data-field='cluster_n' data-row='0'>—</span> of them sit within 2 km of each other in <span data-draw='kpi' data-source='kpi' data-field='cluster_town' data-row='0'>—</span>.</p>
-    <div class='ri-cards2'>
-      <div class='ri-card' id='rep-card'>
-        <h3 class='ri-h3'>Land closest to each active station</h3>
-        <p class='ri-cap'>Rhode Island land in km² and as a share of the state, by nearest active airport, COOP or USCRN station, counting stations in Connecticut, Massachusetts and New York within 30 km. Click a Rhode Island station to find it on the map.</p>
-        <div class='ri-chart' id='rep-chart' data-draw='rep' data-source='rep'></div>
-      </div>
-      <div class='ri-card' id='elev-card'>
-        <h3 class='ri-h3'>Elevation of the land and of the stations</h3>
-        <p class='ri-cap'>Bars: share of Rhode Island’s land in each 50-ft band (USGS 3DEP). Symbols: Rhode Island’s active airport, COOP and USCRN stations at their elevations.</p>
-        <div class='ri-chart' id='elev-chart' data-draw='elev' data-source='elev_hist stations'></div>
-      </div>
-    </div>
-  </section>
-
-  <section class='ri-sec' id='history'>
-    <h2 class='ri-h2'>The network over time</h2>
-    <div class='ri-controls'>
-      <label class='ri-ctl'>Element
-        <select class='dash-select' id='histEl' aria-label='Element'>
-          <option value='prcp' selected>Precipitation</option>
-          <option value='temp'>Temperature</option>
-        </select>
-      </label>
-    </div>
-    <div class='ri-card' id='gantt-card'>
-      <h3 class='ri-h3'>Each station’s record: COOP, airport, USCRN and RAWS</h3>
-      <p class='ri-cap'>Share of days with data each year, from light (few) to full. Darker names are still reporting. Some gaps are paper records that haven’t been digitized into GHCN-Daily yet, not missing observations. Click a row to find the station on the map.</p>
-      <div class='ri-chart' id='gantt-chart' data-draw='gantt' data-source='annual stations'></div>
-    </div>
-  </section>
-
-  <section class='ri-sec' id='stations'>
-    <h2 class='ri-h2'>All Rhode Island stations</h2>
-    <div class='ri-controls'>
-      <input class='ri-search' id='tSearch' type='search' placeholder='Search name, ID or town' aria-label='Search stations'>
-      <select class='dash-select' id='tNet' aria-label='Network'>
-        <option value=''>All networks</option>
-        <option value='CoCoRaHS'>CoCoRaHS</option>
-        <option value='COOP'>COOP</option>
-        <option value='Airport'>Airport</option>
-        <option value='USCRN'>USCRN</option>
-        <option value='RAWS'>RAWS</option>
-      </select>
-      <select class='dash-select' id='tStatus' aria-label='Status'>
-        <option value='Active' selected>Active</option>
-        <option value='Inactive'>Discontinued</option>
-        <option value=''>Active and discontinued</option>
-      </select>
-    </div>
-    <div class='ri-tablewrap ri-tall'>
-      <table class='ri-table' id='station-table' data-source='stations' data-row-key='id'>
-        <thead><tr>
-          <th data-field='name' aria-sort='ascending'>Station</th>
-          <th data-field='id' aria-sort='none'>ID</th>
-          <th data-field='network' aria-sort='none'>Network</th>
-          <th data-field='town' aria-sort='none'>Town</th>
-          <th data-field='elev_ft' class='num' aria-sort='none'>Elev. (ft)</th>
-          <th data-field='first_year' class='num' aria-sort='none'>Since</th>
-          <th data-field='last_date' aria-sort='none'>Last report</th>
-          <th data-field='cov_365' class='num' aria-sort='none'>Days with data, last 365</th>
-          <th data-field='prcp_30d_in' class='num' aria-sort='none'>Precip, last 30 days (in)</th>
-        </tr></thead>
-        <tbody data-draw='stable'></tbody>
-      </table>
-    </div>
-    <p class='ri-cap'>Click a column to sort, or a row to find the station on the map and see its monthly data.</p>
-  </section>
-
   <section class='ri-sec' id='downloads'>
-    <h2 class='ri-h2'>Data files</h2>
-    <p class='ri-sub'>Rebuilt with every update. The Download CSV buttons above give one station’s or one region’s monthly values.</p>
+    <h2 class='ri-h2'>Data Files</h2>
+    <p class='ri-sub'>Rebuilt with every update. The Download CSV buttons give one station’s or one region’s monthly values.</p>
     <ul class='site-downloads'>
       <li><a href='data/stations.csv'>stations.csv</a>: every Rhode Island station, plus active stations near the state line, with record and reporting statistics</li>
       <li><a href='data/annual.csv'>annual.csv</a>: days with data and annual values for each Rhode Island station and year</li>
@@ -216,21 +177,22 @@
   </section>
 
   <details class='ri-notes' id='notes'>
-    <summary>Definitions, methods and caveats</summary>
+    <summary>Definitions, Methods, and Caveats</summary>
     <dl class='ri-dl ri-dl-notes'>
       <dt>Sources</dt><dd>NOAA NCEI: the Global Historical Climatology Network – Daily (GHCN-Daily) station list, inventory and each station’s daily file; the U.S. Climate Divisional Dataset (nClimDiv); and the 1991–2020 U.S. Climate Normals. Daily values that failed a GHCN-Daily quality check are left out. The code behind every number is in the project repository.</dd>
       <dt>Monthly station values</dt><dd>Computed from each station’s daily values. Maximum and minimum temperature are the means of the days with that value; average temperature is the mean of each day’s (max + min) / 2. Precipitation and snowfall are monthly totals, with multi-day totals counted in the month they end. A month is shown when no more than 5 days are missing, and the letters a–e mark 1–5 missing days. They match NOAA’s Global Summary of the Month, which allows more missing days for temperature.</dd>
       <dt>Degree days</dt><dd>Heating and cooling degree days on a 65 °F base, summed from each day’s average temperature at stations. nClimDiv computes its own; its statewide degree days are weighted by population.</dd>
       <dt>Annual values</dt><dd>Calendar-year means for temperature and totals for everything else, shown only when all 12 months have values. Snowfall’s annual figure is the calendar-year total, not the July–June season.</dd>
-      <dt>Normals</dt><dd>Station normals are NOAA’s official 1991–2020 Climate Normals, which exist for <span data-draw='kpi' data-source='climkpi' data-field='n_normals' data-row='0'>—</span> Rhode Island stations. nClimDiv normals are the 1991–2020 average of the same series. Table colors compare each value with its column’s normal, or with the record’s average where there is no normal, in standard deviations.</dd>
+      <dt>Normals</dt><dd>Station normals are NOAA’s official 1991–2020 Climate Normals, which exist for <span data-draw='kpi' data-source='idxkpi' data-field='n_normals' data-row='0'>—</span> Rhode Island stations. nClimDiv normals are the 1991–2020 average of the same series. Table colors compare each value with its column’s normal, or with the record’s average where there is no normal, in standard deviations.</dd>
       <dt>Ranks and trends</dt><dd>Ranks compare a month with the same month in every year on record; ties share a rank. Trends are straight-line least-squares fits over all years shown. Station records are raw observations that can shift with station moves and instrument changes, so nClimDiv is the better guide to statewide trends.</dd>
-      <dt>Active</dt><dd>Any precipitation or temperature value in the 60 days ending on the data date. COOP stations that send data monthly, like Kingston, can trail by several weeks.</dd>
-      <dt>Station coverage</dt><dd>Counts active airport, COOP and USCRN stations, the networks that carry the long-term climate record, including those in Connecticut, Massachusetts and New York within 30 km of the state. CoCoRaHS volunteers (precipitation and snow) and fire-weather RAWS appear on the map but don’t count. The distance shading uses a grid of about 1 km over Rhode Island’s land and straight-line distance, which ignores elevation, the coast and land cover.</dd>
+      <dt>Active</dt><dd>Any precipitation or temperature value in the 60 days ending on the data date. COOP stations that send data monthly, like Kingston, can trail by several weeks. A station that is temporarily out of service stays on the map and in the station list, marked out of service, until it reports again.</dd>
+      <dt>Station coverage</dt><dd>Counts active airport, COOP and USCRN stations, the networks that carry the long-term climate record, including stations across the state line within 19 miles. CoCoRaHS volunteers (precipitation and snow) and fire-weather RAWS appear on the map but don’t count. The distance shading uses a grid of about 1 km (0.6 mi) over Rhode Island’s land and straight-line distance in miles, which ignores elevation, the coast and land cover.</dd>
       <dt>Days with data, last 365</dt><dd>Share of the last 365 days with a precipitation value (counting days inside multi-day totals) or with both a daily maximum and minimum temperature.</dd>
       <dt>Precipitation, last 30 days</dt><dd>Shown only where at least 28 of the 30 days are covered. CoCoRaHS and COOP days end at the morning observation; airport and USCRN days end at midnight local standard time.</dd>
       <dt>Networks</dt><dd>CoCoRaHS: volunteer precipitation observers (IDs US1…). COOP: NWS Cooperative Observer Program (USC…). Airport: stations with WBAN IDs (USW…), today’s ASOS and AWOS airports and older first-order and military sites. USCRN: U.S. Climate Reference Network. RAWS: fire-weather Remote Automatic Weather Stations.</dd>
       <dt>Station names</dt><dd>NCEI’s current station names. GHCN-Daily’s own station list can lag behind them; it still lists T.F. Green International Airport as “Providence”, for example.</dd>
-      <dt>Maps</dt><dd>U.S. Census Bureau 2023 cartographic boundaries (1:500k); shaded relief from the USGS 3D Elevation Program.</dd>
+      <dt>Limitations</dt><dd>Only stations in GHCN-Daily are included. Stations that report only to GHCN-Hourly, such as Quonset State Airport and Potter Cove, are missing, as are hourly records from before a station joined GHCN-Daily (T.F. Green before 1948, North Central State Airport before 2021).</dd>
+      <dt>Maps</dt><dd>U.S. Census Bureau 2023 cartographic boundaries (1:500k); shaded relief for Rhode Island from the USGS 3D Elevation Program.</dd>
     </dl>
   </details>
 </div>

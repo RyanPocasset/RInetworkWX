@@ -397,12 +397,12 @@
     none.hidden = true;
     sel.appendChild(none);
     NET_ORDER.forEach((net) => {
-      const list = rows.filter((r) => r.network === net).sort((a, b) => a.name.localeCompare(b.name));
+      const list = rows.filter((r) => r.network === net && RI.listed(r)).sort((a, b) => a.name.localeCompare(b.name));
       if (!list.length) return;
       const g = mk('optgroup');
       g.label = net === 'CoCoRaHS' ? 'CoCoRaHS volunteers (precipitation and snow)' : RI.NET_LABEL[net] || net;
       list.forEach((r) => {
-        const op = mk('option', null, `${r.name} (${r.first}–${r.status === 'Active' ? 'now' : r.last})`);
+        const op = mk('option', null, r.status === 'Active' ? `${r.name} (${r.first}–now)` : `${r.name} (${r.first}–${r.last}, out of service)`);
         op.value = r.id;
         g.appendChild(op);
       });
@@ -439,11 +439,12 @@
       const sel = document.querySelector('#cvStation');
       if (sel) fillStations(sel, I.data);
       const id = RI.state.sel;
-      const row = I.data.find((r) => r.id === id);
+      const row = I.data.find((r) => r.id === id && RI.listed(r));
       const srow = Sx.status === 'ok' ? Sx.data.find((r) => r.id === id) : null;
       if (sel) sel.value = row ? id : '';
       if (!row) {
-        showMessage(F, `${srow ? srow.name : id} has no month with enough days of data. Pick another station above or on the map.`);
+        showMessage(F, srow && !RI.listed(srow) ? `${srow.name} is discontinued. Pick an active station above or on the map.`
+          : `${srow ? srow.name : id} has no month with enough days of data. Pick another station above or on the map.`);
         return;
       }
       const rec = RI.monthly(id);
@@ -455,9 +456,7 @@
       const S = { name: M.name, years: M.years, el: M.el, miss: M.miss, normals };
       const state = RI.state.st;
       syncControls(document.querySelector('#cvEl'), document.querySelector('#cvDisp'), state, (k) => !!M.el[k], (k) => !!normals[k]);
-      const note = [srow && srow.note ? srow.note : null,
-        `${RI.NET_LABEL[M.network] || M.network}, ${M.town}. Monthly values computed from the station’s daily GHCN-Daily record through ${RI.fmtDate(M.end)}; raw observations, not adjusted for station moves or instrument changes.`]
-        .filter(Boolean).join(' ');
+      const note = `${RI.NET_LABEL[M.network] || M.network}, ${M.town}. Monthly values computed from the station’s daily GHCN-Daily record through ${RI.fmtDate(M.end)}; raw observations, not adjusted for station moves or instrument changes.`;
       render(el, F, S, {
         k: state.k, disp: state.disp, p: state.p, pick: null, onPick: null,
         onPeriod: (p) => { state.p = p; dash.draw('stdata'); },
@@ -758,11 +757,25 @@
   });
 
   // ---------- headline: the latest statewide month
+  dash.calc('idxkpi', {
+    title: 'Stations with monthly data',
+    description: 'Active (or temporarily out of service) stations in the Monthly Station Data list, how many have NOAA 1991–2020 normals, and the earliest year among them.',
+    inputs: ['monthly_index'],
+    fn: (idx) => {
+      const listed = idx.filter(RI.listed);
+      return [{
+        n_stations: listed.length,
+        n_normals: listed.filter((r) => r.normals === 'noaa').length,
+        first_year: d3.min(listed, (r) => +r.first),
+      }];
+    },
+  });
+
   dash.calc('climkpi', {
     title: 'Latest statewide month',
-    description: 'Rhode Island statewide values for the latest month in NOAA nClimDiv, against their 1991–2020 average, and the number of stations with monthly data.',
-    inputs: ['climdiv', 'monthly_index'],
-    fn: (C, idx) => {
+    description: 'Rhode Island statewide values for the latest month in NOAA nClimDiv, against their 1991–2020 average.',
+    inputs: ['climdiv'],
+    fn: (C) => {
       const state = regions(C).find((r) => r.kind === 'state');
       const at = latest(state);
       const s = monthSummary(state, at.y, at.m);
@@ -776,9 +789,6 @@
         prcp_txt: RI.fmtV('prcp', p.v),
         prcp_pct: p.n ? `${Math.round((100 * p.v) / p.n)}%` : '—',
         prcp_sub: [p.n ? `${Math.round((100 * p.v) / p.n)}% of normal` : null, p.rank].filter(Boolean).join(' · '),
-        n_stations: idx.length,
-        n_normals: idx.filter((r) => r.normals === 'noaa').length,
-        first_year: d3.min(idx, (r) => +r.first),
         climdiv_release: fmtRelease(C.version),
       }];
     },

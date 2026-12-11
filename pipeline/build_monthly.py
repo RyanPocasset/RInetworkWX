@@ -157,7 +157,7 @@ def main():
         n_years = {k: sum(1 for i in range(len(years)) if any(v is not None for v in grid[k][i])) for k in els}
         index.append({
             "id": sid, "name": s["name"], "network": s["network"], "status": s["status"], "town": s["town"],
-            "first": years[0], "last": years[-1], "elements": ",".join(els),
+            "out_of_service": bool(s.get("out_of_service")), "first": years[0], "last": years[-1], "elements": ",".join(els),
             "temp_years": n_years.get("tavg", 0), "prcp_years": n_years.get("prcp", 0), "snow_years": n_years.get("snow", 0),
             "normals": "noaa" if any(v["src"] == "noaa" for v in normals.values()) else ("station" if normals else ""),
         })

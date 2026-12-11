@@ -64,6 +64,43 @@
     </div>
   </section>
 
+  <section class='ri-sec' id='stations'>
+    <h2 class='ri-h2'>All Rhode Island stations</h2>
+    <div class='ri-controls'>
+      <input class='ri-search' id='tSearch' type='search' placeholder='Search name, ID or town' aria-label='Search stations'>
+      <select class='dash-select' id='tNet' aria-label='Network'>
+        <option value=''>All networks</option>
+        <option value='CoCoRaHS'>CoCoRaHS</option>
+        <option value='COOP'>COOP</option>
+        <option value='Airport'>Airport</option>
+        <option value='USCRN'>USCRN</option>
+        <option value='RAWS'>RAWS</option>
+      </select>
+      <select class='dash-select' id='tStatus' aria-label='Status'>
+        <option value='Active' selected>Active</option>
+        <option value='Inactive'>Discontinued</option>
+        <option value=''>Active and discontinued</option>
+      </select>
+    </div>
+    <div class='ri-tablewrap ri-tall'>
+      <table class='ri-table' id='station-table' data-source='stations' data-row-key='id'>
+        <thead><tr>
+          <th data-field='name' aria-sort='ascending'>Station</th>
+          <th data-field='id' aria-sort='none'>ID</th>
+          <th data-field='network' aria-sort='none'>Network</th>
+          <th data-field='town' aria-sort='none'>Town</th>
+          <th data-field='elev_ft' class='num' aria-sort='none'>Elev. (ft)</th>
+          <th data-field='first_year' class='num' aria-sort='none'>Since</th>
+          <th data-field='last_date' aria-sort='none'>Last report</th>
+          <th data-field='cov_365' class='num' aria-sort='none'>Days with data, last 365</th>
+          <th data-field='prcp_30d_in' class='num' aria-sort='none'>Precip, last 30 days (in)</th>
+        </tr></thead>
+        <tbody data-draw='stable'></tbody>
+      </table>
+    </div>
+    <p class='ri-cap'>Click a column to sort, or a row to open the station on the public page.</p>
+  </section>
+
   <section class='ri-sec' id='history-log'>
     <h2 class='ri-h2'>Network health, update by update</h2>
     <p class='ri-sub'>Each time NOAA publishes new GHCN-Daily data, the automatic refresh logs these figures, so the lines grow one point per update.</p>

@@ -63,6 +63,7 @@
 .ri-badge { font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 1px 8px; }
 .ri-badge.is-ok { border-color: var(--color-ok); color: var(--color-ok); }
 .ri-badge.is-muted { color: var(--color-fg-muted); }
+.ri-badge.is-warn { border-color: var(--color-warn); color: var(--color-warn); }
 .ri-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
 .ri-dl dt { color: var(--color-fg-muted); }
 .ri-dl dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -90,7 +91,7 @@
 .ri-hover-dot { stroke: var(--color-bg); stroke-width: 1.5; pointer-events: none; }
 .ri-strip-bg { fill: var(--cds-chart-grid); opacity: 0.5; }
 .ri-gantt-label { font-size: 11px; fill: var(--color-fg-muted); }
-.ri-gantt-label.is-active { fill: var(--color-fg); }
+.ri-gantt-label.is-active { fill: var(--color-fg); font-weight: 700; }
 .ri-gantt-label.is-dem { font-weight: var(--cds-font-weight-medium); }
 #gantt-chart .ri-hit { cursor: pointer; }
 

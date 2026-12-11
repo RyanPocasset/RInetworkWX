@@ -24,7 +24,7 @@ from shapely.geometry import Point, shape
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import (ACTIVE_DAYS, CACHE, CORE_NETS, DATA_OUT, DEM_LIST, FT, HISTORY, STATIC,  # noqa: E402
-                    display_name, js_round, last_logged_version, load_names, load_notes, network, read_version,
+                    display_name, js_round, last_logged_version, load_names, load_out_of_service, network, read_version,
                     run_meta, write_json)
 
 WANT = {"PRCP", "SNOW", "SNWD", "TMAX", "TMIN", "MDPR", "DAPR"}
@@ -107,7 +107,7 @@ def main():
 
     dem = json.load(open(DEM_LIST, encoding="utf-8"))["stations"]
     dem_by_id = {d["ghcn_id"]: d["dem_name"] for d in dem if d["ghcn_id"]}
-    names, notes = load_names(), load_notes()
+    names, out_of_service = load_names(), load_out_of_service()
 
     stations, annual = [], []
     for sid in ri_ids + nb_ids:
@@ -155,7 +155,6 @@ def main():
             "temp_cov_365": js_round(100 * len([o for o in temp if w365[0] <= o <= w365[1]]) / 365),
             **longest_gap(core, end),
             "prcp_30d_days": len(d30), "prcp_30d_in": round(tot30 / 254, 2) if len(d30) >= 28 else None,
-            "note": notes.get(sid, ""),
             "dem_listed": dem_by_id.get(sid, ""), "on_dem_list": sid in dem_by_id,
             "dem_flag": "Listed" if sid in dem_by_id else "",
             "window_end": str(D(end)), "ghcnd_version": version,
@@ -166,6 +165,8 @@ def main():
         row["cov_365"] = max(row["prcp_cov_365"], row["temp_cov_365"])
         row["core"] = row["network"] in CORE_NETS
         row["active_core"] = row["core"] and row["status"] == "Active"
+        # a station that has stopped reporting but is expected back stays on the map and in the lists
+        row["out_of_service"] = row["status"] != "Active" and sid in out_of_service
         stations.append(row)
         if not in_ri:
             continue

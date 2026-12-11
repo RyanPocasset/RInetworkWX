@@ -54,7 +54,7 @@
     const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img')
       .attr('aria-label', 'Bar chart: Rhode Island land area whose nearest active airport, COOP or USCRN station is each station');
     const full = (r) => r.name + (r.state && r.state !== 'RI' ? ` (${r.state})` : '');
-    const vlab = (r) => `${r.area_km2} km² · ${r.share_pct}%`;
+    const vlab = (r) => `${d3.format(',')(r.area_mi2)} mi² · ${r.share_pct}%`;
     const lw = Math.min(textWidth(svg, 'ri-bar-label', rows.map(full)) + 10, W * 0.45);
     // names longer than the label column are cut with an ellipsis (the tooltip has the full name)
     const fit = Math.max(8, Math.floor((lw - 12) / 6.4));
@@ -72,7 +72,7 @@
         const [mx, my] = d3.pointer(ev, el);
         RI.tipShow(tip, el, mx, my, [full(r), `${RI.NET_LABEL[r.network] || r.network} · ${r.elev_ft} ft`,
           RI.yes(r.temp) ? 'Measures temperature and precipitation' : 'Measures precipitation only',
-          `Nearest active station for ${r.area_km2} km² of Rhode Island (${r.share_pct}%)`]
+          `Nearest active station for ${d3.format(',')(r.area_mi2)} mi² of Rhode Island (${r.share_pct}%)`]
           .concat(r.state && r.state !== 'RI' ? [{ text: 'Across the state line, so not drawn on the map', muted: true }] : [{ text: 'Click to find it on the map', muted: true }]));
       })
       .on('pointerleave', () => RI.tipHide(tip))
@@ -148,7 +148,7 @@
           if (d) { RI.tipShow(tip, el, hx, hy, [d.s.name, `${d.e} ft · ${RI.NET_LABEL[d.s.network] || d.s.network}`, RI.yes(d.s.active_temp) ? 'Measures temperature' : 'Precipitation only']); return; }
         } else {
           const b = bins.find((q) => mx >= x(q.lo) && mx < x(q.hi));
-          if (b) { RI.tipShow(tip, el, hx, hy, [`${b.lo}–${b.hi} ft`, `${d3.format('.1f')(100 * b.share)}% of Rhode Island’s land (${d3.format(',.0f')(b.area)} km²)`]); return; }
+          if (b) { RI.tipShow(tip, el, hx, hy, [`${b.lo}–${b.hi} ft`, `${d3.format('.1f')(100 * b.share)}% of Rhode Island’s land (${d3.format(',.0f')(b.area * 0.386102)} mi²)`]); return; }
         }
         RI.tipHide(tip);
       })
@@ -200,7 +200,12 @@
         const s = list[Math.floor(my / rowH)];
         const [hx, hy] = d3.pointer(ev, el);
         if (!s) { RI.tipHide(tip); return; }
-        if (mx < lw) { RI.tipShow(tip, el, hx, hy, [s.name, `${RI.NET_LABEL[s.network] || s.network} · ${s.id}`, { text: 'Click to show it on the map', muted: true }]); return; }
+        svg.style('cursor', RI.listed(s) ? 'pointer' : 'default');
+        if (mx < lw) {
+          RI.tipShow(tip, el, hx, hy, [s.name, `${RI.NET_LABEL[s.network] || s.network} · ${s.id}`,
+            { text: RI.listed(s) ? 'Click to show it on the map' : 'Discontinued, so not on the map', muted: true }]);
+          return;
+        }
         const yr = years[Math.max(0, Math.min(years.length - 1, Math.floor((mx - lw) / x.step())))];
         const a = idx.get(s.id + ':' + yr);
         RI.tipShow(tip, el, hx, hy, [`${s.name} · ${yr}`, a ? `${temp ? 'Temperature' : 'Precipitation'} on ${a[dk]} of ${a.days} days (${Math.round(100 * a[pk])}%)` : 'No data']);
@@ -209,7 +214,7 @@
       .on('click', (ev) => {
         const [, my] = d3.pointer(ev, svg.node());
         const s = list[Math.floor(my / rowH)];
-        if (s) { RI.select(s.id); RI.scrollTo('#map'); }
+        if (s && RI.listed(s) && document.querySelector('#map')) { RI.select(s.id); RI.scrollTo('#map'); }
       });
   });
 })();

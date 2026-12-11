@@ -2,7 +2,8 @@
 (function () {
   const RI = window.RI;
   const BG = {
-    gap_core: { field: 'd_core_km', label: 'Distance to the nearest active airport, COOP or USCRN station', unit: 'km', max: 30, ticks: [0, 10, 20, 30] },
+    // distances are stored in km and drawn in miles (factor); the farthest land is just under 19 mi
+    gap_core: { field: 'd_core_km', factor: RI.KM_MI, label: 'Distance to the nearest active airport, COOP or USCRN station', unit: 'mi', max: 20, ticks: [0, 5, 10, 15, 20] },
     elev: { field: 'elev_ft', label: 'Elevation', unit: 'ft', max: 800, ticks: [0, 200, 400, 600, 800] },
   };
   const CORE = new Set(['Airport', 'COOP', 'USCRN']);
@@ -37,7 +38,6 @@
   const opts = () => ({
     bg: RI.val('#bgLayer', 'gap_core'),
     color: RI.val('#colorBy', 'network'),
-    hist: RI.checked('#showHist', false),
   });
 
   const metricDomain = (rows, key) => {
@@ -47,12 +47,12 @@
     return [d3.min(v) || 0, d3.max(v) || 1];
   };
 
-  // Rhode Island stations only (stations across the state line still count toward the distance shading)
-  function stationList(S, o) {
+  // active Rhode Island stations, plus any out of service (stations across the state line still count toward the
+  // distance shading, and discontinued stations stay off the map)
+  function stationList(S) {
     const out = [];
     for (const s of S) {
-      if (!RI.yes(s.in_ri)) continue;
-      if (s.status !== 'Active' && !o.hist && s.id !== RI.state.sel) continue;
+      if (!RI.yes(s.in_ri) || !RI.listed(s)) continue;
       out.push({ id: s.id, net: s.network, lon: +s.lon, lat: +s.lat, s, active: s.status === 'Active' });
     }
     const rank = (p) => RI.NETS.indexOf(p.net) + (p.active ? 10 : 0);
@@ -72,9 +72,10 @@
   function stationLines(p, o) {
     const s = p.s;
     const lines = [s.name, { text: `${RI.NET_LABEL[s.network] || s.network} · ${s.id}`, muted: true }];
-    const where = RI.yes(s.in_ri) ? s.town : `${s.state}, ${RI.fmtNum(s.dist_ri_km, 1)} km from RI`;
+    const where = RI.yes(s.in_ri) ? s.town : `${s.state}, ${RI.fmtNum(s.dist_ri_km * RI.KM_MI, 1)} mi from RI`;
     lines.push(`${where} · ${s.elev_ft === null || s.elev_ft === undefined ? 'elevation n/a' : s.elev_ft + ' ft'}`);
-    lines.push(s.status === 'Active' ? `Active · last report ${RI.fmtDate(s.last_date)}` : `Discontinued · data ${s.first_year}–${s.last_year}`);
+    lines.push(s.status === 'Active' ? `Active · last report ${RI.fmtDate(s.last_date)}`
+      : RI.listed(s) ? `Out of service · last report ${RI.fmtDate(s.last_date)}` : `Discontinued · data ${s.first_year}–${s.last_year}`);
     if (o.color !== 'network') {
       const c = CM[o.color], v = RI.num(s[c.field]);
       lines.push(`${c.label}: ${v === null ? 'n/a' : RI.fmtNum(v, o.color === 'p30' ? 2 : undefined) + (c.unit === '%' ? '%' : ' ' + c.unit)}`);
@@ -89,7 +90,7 @@
     return [
       g.town,
       `Elevation ${g.elev_ft === null ? 'n/a' : g.elev_ft + ' ft'}`,
-      `Nearest airport, COOP or USCRN station: ${name}, ${RI.fmtNum(g.d_core_km, 1)} km`,
+      `Nearest airport, COOP or USCRN station: ${name}, ${RI.fmtNum(g.d_core_km * RI.KM_MI, 1)} mi`,
     ];
   }
 
@@ -143,9 +144,11 @@
       b.append('g').selectAll('path').data(riTowns).join('path').attr('class', 'ri-land').attr('d', path);
       const rel = base.relief;
       if (rel && rel.url) {
+        // shaded relief for Rhode Island only: clipped to the towns, so CT, MA and NY stay flat
+        b.append('clipPath').attr('id', 'ri-relief-clip').selectAll('path').data(riTowns).join('path').attr('d', path);
         const p0 = proj([rel.west, rel.north]), p1 = proj([rel.east, rel.south]);
         b.append('image').attr('href', rel.url).attr('x', p0[0]).attr('y', p0[1])
-          .attr('width', p1[0] - p0[0]).attr('height', p1[1] - p0[1])
+          .attr('width', p1[0] - p0[0]).attr('height', p1[1] - p0[1]).attr('clip-path', 'url(#ri-relief-clip)')
           .attr('preserveAspectRatio', 'none').attr('opacity', o.bg === 'none' ? 0.95 : 0.55);
       }
 
@@ -164,8 +167,9 @@
         d3.geoPath(proj, ctx)(riFC);
         ctx.clip();
         for (const g of grid) {
-          const v = RI.num(g[layer.field]);
-          if (v === null) continue;
+          const raw = RI.num(g[layer.field]);
+          if (raw === null) continue;
+          const v = raw * (layer.factor || 1);
           const a = proj([+g.x0, +g.y0 + dy]), c = proj([+g.x0 + dx, +g.y0]);
           const x0 = snap(a[0]), y0 = snap(a[1]);
           ctx.fillStyle = `rgba(${ink.r},${ink.g},${ink.b},${alpha(v / layer.max).toFixed(3)})`;
@@ -194,7 +198,7 @@
       }
 
       // stations
-      const pts = stationList(S.data, o);
+      const pts = stationList(S.data);
       const dom = o.color !== 'network' ? metricDomain(pts.filter((p) => p.active).map((p) => p.s), o.color) : null;
       const ramp = o.color !== 'network' ? RI.seq(el) : null;
       pts.forEach((p) => { const xy = proj([p.lon, p.lat]); p.x = xy[0]; p.y = xy[1]; p.fill = fillOf(p, o, ramp, dom); p.fade = faded(p, o); });
@@ -294,7 +298,9 @@
       const f = o.color === 'network' ? RI.netColor(n) : 'var(--color-fg-muted)';
       item(legendSymbol(n, f, 'var(--color-bg)'), n);
     });
-    if (o.hist) item(legendSymbol('COOP', 'var(--color-bg)', 'var(--color-fg-muted)'), 'Discontinued (hollow)');
+    if (S.status === 'ok' && S.data.some((s) => RI.yes(s.in_ri) && s.status !== 'Active' && RI.listed(s))) {
+      item(legendSymbol('COOP', 'var(--color-bg)', 'var(--color-fg-muted)'), 'Out of service (hollow)');
+    }
 
     const scales = document.createElement('div');
     scales.className = 'ri-leg-row';
@@ -326,6 +332,12 @@
       note.textContent = 'Faded: CoCoRaHS and RAWS stations, which don’t count toward coverage';
       scales.appendChild(note);
     }
+    // hold the legend at its tallest height for this width, so the map below doesn't shift between shading options
+    const lw = el.clientWidth;
+    if (el.dataset.legW !== String(lw)) { el.dataset.legW = String(lw); el.dataset.legH = '0'; el.style.minHeight = ''; }
+    const lh = Math.max(+el.dataset.legH, el.offsetHeight);
+    el.dataset.legH = String(lh);
+    el.style.minHeight = lh + 'px';
   });
 
   // ---------- station detail
@@ -439,11 +451,11 @@
     el.appendChild(sub);
 
     const badges = mk('div', 'ri-badges');
-    badges.appendChild(f('span', 'ri-badge ' + (s.status === 'Active' ? 'is-ok' : 'is-muted'), s.status === 'Active' ? 'Active' : 'Discontinued', 'status'));
+    const st = s.status === 'Active' ? ['is-ok', 'Active'] : RI.listed(s) ? ['is-warn', 'Out of service'] : ['is-muted', 'Discontinued'];
+    badges.appendChild(f('span', 'ri-badge ' + st[0], st[1], 'status'));
     if (RI.yes(s.ushcn)) badges.appendChild(f('span', 'ri-badge', 'USHCN', 'ushcn'));
     if (!RI.yes(s.in_ri)) badges.appendChild(f('span', 'ri-badge is-muted', s.state, 'state'));
     el.appendChild(badges);
-    if (s.note) el.appendChild(f('p', 'ri-note-box', s.note, 'note'));
 
     const dl = mk('dl', 'ri-dl');
     const row = (k, parts) => {
@@ -453,7 +465,7 @@
       dl.appendChild(dd);
     };
     if (RI.yes(s.in_ri)) row('Town', [f('span', null, s.town, 'town')]);
-    else row('Distance from RI', [f('span', null, String(s.dist_ri_km), 'dist_ri_km'), ' km']);
+    else row('Distance from RI', [f('span', null, d3.format('.1f')(s.dist_ri_km * RI.KM_MI), 'dist_ri_km'), ' mi']);
     row('Elevation', s.elev_ft === null ? ['n/a'] : [f('span', null, String(s.elev_ft), 'elev_ft'), ' ft']);
     row('Location', [f('span', null, d3.format('.4f')(s.lat), 'lat'), ', ', f('span', null, d3.format('.4f')(s.lon), 'lon')]);
     row('Data', [f('span', null, s.elements, 'elements')]);
@@ -484,8 +496,10 @@
       latestBlock(el, s);
       const rec = RI.monthly(s.id);
       if (rec.status === 'ok') {
-        const go = mk('a', 'ri-btn', RI.embedded() ? 'Monthly data and charts on the full page ↗' : 'Monthly data and charts ↓');
-        if (RI.embedded()) { go.href = './?station=' + encodeURIComponent(s.id) + '#station-data'; go.target = '_blank'; go.rel = 'noopener'; }
+        // the Monthly Station Data section sits above the map; the map-only embed links to the full page instead
+        const here = !!document.querySelector('#station-data') && !RI.embedded();
+        const go = mk('a', 'ri-btn', here ? 'Monthly Station Data ↑' : 'Monthly Station Data ↗');
+        if (!here) { go.href = './?station=' + encodeURIComponent(s.id) + '#station-data'; go.target = '_blank'; go.rel = 'noopener'; }
         else {
           go.href = '#station-data';
           go.addEventListener('click', (e) => { e.preventDefault(); RI.scrollTo('#station-data'); });

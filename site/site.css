@@ -16,3 +16,7 @@
 .embed-map .ri-head, .embed-map #tiles, .embed-map .ri-sec:not(#map), .embed-map .ri-notes, .embed-map .site-footer { display: none !important; }
 .embed-map #map { margin-top: 0; padding-top: 0; }
 .embed-map .site-embed-link { display: block; margin: 8px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+
+/* weather-stations.html and climate-maps.html: sections for DEM's pages, without the page header */
+.embed-page #dash-root { max-width: none; padding: 4px 8px 16px; }
+.embed-page .ri > :first-child { margin-top: 0; padding-top: 0; }

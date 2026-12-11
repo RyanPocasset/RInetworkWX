@@ -145,7 +145,10 @@
       tr.appendChild(td(RI.fmtDate(s.last_date), 'ri-date'));
       tr.appendChild(td(pct(s.cov_365), 'num'));
       tr.appendChild(td(RI.num(s.prcp_30d_in) === null ? null : d3.format('.2f')(s.prcp_30d_in), 'num'));
-      const go = () => { RI.select(s.id); dash.draw('stable'); RI.scrollTo('#map'); };
+      const go = () => {
+        if (document.querySelector('#map')) { RI.select(s.id); dash.draw('stable'); RI.scrollTo('#map'); }
+        else window.open('./?station=' + s.id + '#station-data', '_blank', 'noopener');
+      };
       tr.addEventListener('click', go);
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
       tb.appendChild(tr);

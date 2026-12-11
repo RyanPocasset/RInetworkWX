@@ -1,0 +1,6 @@
+{
+ "_about": "Stations that have stopped reporting to GHCN-Daily but are expected back. They stay on the map and in the Monthly Station Data list, marked out of service, instead of dropping off with discontinued stations. Remove an ID once the station is reporting again or is retired.",
+ "out_of_service": [
+  "USW00014787"
+ ]
+}
