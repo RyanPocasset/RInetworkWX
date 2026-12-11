@@ -11,8 +11,8 @@ program, as the replacement for DEM's Weather Stations page.
 | Page | What it is |
 |---|---|
 | `https://<your-account>.github.io/<this-repo>/` | **Rhode Island Climate Data**, the public page with every section |
-| `…/weather-stations.html` | For DEM's Weather Stations page: Monthly Station Data, Station Map, Current Station Coverage, Historical Station Coverage, Data Files, and Definitions, Methods, and Caveats, without the page header |
-| `…/climate-maps.html` | For DEM's Climate Maps page: Monthly State and County Maps |
+| `…/station-data.html`, `…/station-map.html`, `…/current-coverage.html`, `…/historical-coverage.html`, `…/state-county-maps.html`, `…/data-files.html`, `…/definitions.html` | One section each, for an iframe with a fixed height on DEM's pages (see [Putting it on DEM's site](#putting-it-on-dems-site)) |
+| `…/weather-stations.html`, `…/climate-maps.html` | The same sections on two pages, for a site that can run the height script below |
 | `…/map.html` | The station map and its panel only |
 | `…/review.html` | Internal: DEM's station list checked against GHCN-Daily, active stations missing from it, the table of all Rhode Island stations, and the network figures logged at each update. Not linked from the public page and marked `noindex`, but public like the rest of the site. |
 | `…/?station=USC00374266#station-data` | Deep link: opens the page with a station selected |
@@ -90,19 +90,41 @@ the Actions tab.
 
 ## Putting it on DEM's site
 
-Each DEM page gets one iframe. The embed pages report their height to the page around them, so the
-iframe can grow to fit them instead of scrolling. Paste the iframe, plus the script once per page:
+DEM's pages don't run scripts, so each section is its own page in its own fixed-height iframe, and DEM's
+own text can sit between them:
 
 ```html
 <!-- Weather Stations page -->
-<iframe src="https://<your-account>.github.io/<this-repo>/weather-stations.html"
-        title="Rhode Island weather stations" style="width:100%;height:4200px;border:0" loading="lazy"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/station-data.html" title="Monthly Station Data" width="100%" height="1300"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/station-map.html" title="Station Map" width="100%" height="800"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/current-coverage.html" title="Current Station Coverage" width="100%" height="1140"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/historical-coverage.html" title="Historical Station Coverage" width="100%" height="760"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/data-files.html" title="Data Files" width="100%" height="230"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/definitions.html" title="Definitions, Methods, and Caveats" width="100%" height="600"></iframe>
 
 <!-- Climate Maps page -->
-<iframe src="https://<your-account>.github.io/<this-repo>/climate-maps.html"
-        title="Rhode Island monthly state and county maps" style="width:100%;height:2200px;border:0" loading="lazy"></iframe>
+<iframe src="https://<your-account>.github.io/<this-repo>/state-county-maps.html" title="Monthly State and County Maps" width="100%" height="1850"></iframe>
+```
 
-<!-- once per page: let each iframe take its content's height -->
+- **Heights.** The numbers fit frames 660–860 px wide (DEM's main column sits beside its section menu)
+  with nothing cut off. From 640 px wide each section fills whatever height its frame has: the map, the station
+  table, the record chart or the definitions take the space the title, caption and controls leave, and anything
+  that still doesn't fit scrolls inside the frame. A taller frame gives a bigger map or more table rows. Below
+  640 px (phones) the section flows normally and scrolls inside its frame.
+- **Linked frames.** Frames from this site on the same page find each other and keep the selected station in
+  step, as on the full page: a station picked on the map shows in Monthly Station Data. The panel's Monthly
+  Station Data button and clicks on stations in the coverage charts scroll the page to the right frame
+  (Chrome, Edge and Firefox); Safari won't let a frame scroll the page around it, so there the frame shows a
+  short note pointing up or down instead. A section without its partner on the page opens the full page in a
+  new tab. No `loading="lazy"`: a lazy frame that hasn't loaded can't answer.
+- **Credit.** Each frame ends with a one-line credit and a link to the full page.
+
+`weather-stations.html` and `climate-maps.html` hold the same sections on two pages and report their height,
+for a site that can run a script, so one iframe per page can grow to fit:
+
+```html
+<iframe src="https://<your-account>.github.io/<this-repo>/weather-stations.html"
+        title="Rhode Island weather stations" style="width:100%;height:4200px;border:0"></iframe>
 <script>
 window.addEventListener('message', function (e) {
   if (e.origin !== 'https://<your-account>.github.io' || !e.data || e.data.type !== 'rinetworkwx-height') return;
@@ -112,8 +134,7 @@ window.addEventListener('message', function (e) {
 </script>
 ```
 
-If the site can't take a script, the fixed heights above fit a desktop browser; narrower screens scroll
-inside the frame. Both follow the reader's light or dark setting.
+Every page follows the reader's light or dark setting.
 
 ## Repository layout
 
@@ -126,7 +147,7 @@ inside the frame. Both follow the reader's light or dark setting.
 | `pipeline/build_climdiv.py` | Downloads a new nClimDiv release and keeps Rhode Island's rows in `static/climdiv_ri.json`. |
 | `pipeline/build_data.py` | Station list, coverage, annual record and DEM-list check: writes `_site/data/`. |
 | `pipeline/build_monthly.py` | Monthly summaries for every station: `_site/data/monthly/<GHCN ID>.json` and `monthly_index.json`. |
-| `pipeline/build_site.py` | Assembles `_site/`: `index.html`, the embed pages (`weather-stations.html`, `climate-maps.html`, `map.html`), `review.html`, data and scripts. |
+| `pipeline/build_site.py` | Assembles `_site/`: `index.html`, the one-section embed pages, `weather-stations.html`, `climate-maps.html`, `map.html`, `review.html`, data and scripts. |
 | `pipeline/build_static.py` | Rebuilds the layers that don't change with the weather, including counties (`build_counties.py`) and NOAA's 1991–2020 station normals (`build_normals.py`). |
 | `static/` | Boundaries, shaded relief, elevation, the ~1 km coverage grid, counties, station normals and the nClimDiv extract. |
 | `dem_stations.json` | The stations on DEM's Weather Stations page, matched to GHCN-Daily or NOAA CO-OPS IDs (used on the review page). |

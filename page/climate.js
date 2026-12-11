@@ -443,13 +443,18 @@
       const srow = Sx.status === 'ok' ? Sx.data.find((r) => r.id === id) : null;
       if (sel) sel.value = row ? id : '';
       if (!row) {
+        F.shown = false;
+        el.classList.remove('cv-loading');
         showMessage(F, srow && !RI.listed(srow) ? `${srow.name} is discontinued. Pick an active station above or on the map.`
           : `${srow ? srow.name : id} has no month with enough days of data. Pick another station above or on the map.`);
         return;
       }
       const rec = RI.monthly(id);
-      if (rec.status === 'loading') { showMessage(F, `Loading ${row.name}…`); return; }
-      if (rec.status !== 'ok') { showMessage(F, `Could not load the monthly file for ${row.name}.`); return; }
+      // while another station's file loads, the last one stays up (dimmed), so the page below doesn't jump
+      el.classList.toggle('cv-loading', rec.status === 'loading' && !!F.shown);
+      if (rec.status === 'loading') { if (!F.shown) showMessage(F, `Loading ${row.name}…`); return; }
+      if (rec.status !== 'ok') { F.shown = false; showMessage(F, `Could not load the monthly file for ${row.name}.`); return; }
+      F.shown = true;
       const M = rec.data;
       const normals = {};
       Object.keys(M.normals || {}).forEach((k) => { normals[k] = M.normals[k].v; });
@@ -534,7 +539,8 @@
         onPick: (y, m) => { st.p = m; pickMonth(y, m); },
         onPeriod: (p) => { st.p = p; dash.draw('divdata'); },
         note: `NOAA nClimDiv ${r.kind === 'state' ? 'statewide' : 'county'} values: averages over the ${r.kind === 'state' ? 'state' : 'county'} from the 5 km nClimGrid, which NOAA adjusts for station moves and instrument changes. ` +
-          (r.kind === 'state' ? 'Statewide degree days are weighted by population. ' : '') + `Release ${fmtRelease(D.data.version)}. Snowfall isn’t part of nClimDiv; see the station data above.`,
+          (r.kind === 'state' ? 'Statewide degree days are weighted by population. ' : '') + `Release ${fmtRelease(D.data.version)}. Snowfall isn’t part of nClimDiv` +
+          (RI.where('station-data') === 'here' ? '; see Monthly Station Data above.' : '; station records have it.'),
         file: `${r.name.toLowerCase().replace(/\s+/g, '-')}_nclimdiv_monthly.csv`,
         normalSrc: 'Average of 1991–2020',
       });

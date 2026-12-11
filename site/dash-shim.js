@@ -4,7 +4,8 @@
      dash.calc(id, {inputs, fn})  values worked out in the browser from loaded datasets
      dash.draw(name, fn | {mount, update})  fills every [data-draw=name]; dash.draw(name) redraws
      dash.colors     series colors (CSS variables from theme.css)
-   Drawings rerun when their element changes width and when the system color scheme changes. */
+   Drawings rerun when their element changes width, or height for an element that fills a fixed-height frame
+   (CSS --dash-fill: 1; dash.fills(el) tells a drawing so), and when the system color scheme changes. */
 (function () {
   'use strict';
   const sources = window.DASH_DATASETS || {};
@@ -12,7 +13,8 @@
   const calcs = {};
   const draws = {};
   const made = new WeakMap();
-  const widths = new WeakMap();
+  const sizes = new WeakMap();
+  const fills = (el) => getComputedStyle(el).getPropertyValue('--dash-fill').trim() === '1';
   const observed = new WeakSet();
 
   const loading = () => ({ status: 'loading', data: [], meta: [], columns: [] });
@@ -41,10 +43,11 @@
   const ro = 'ResizeObserver' in window ? new ResizeObserver((entries) => {
     entries.forEach((entry) => {
       const el = entry.target;
-      const w = Math.round(entry.contentRect.width);
-      const last = widths.get(el);
-      widths.set(el, w);
-      if (last === undefined || Math.abs(w - last) < 1) return;
+      const w = Math.round(entry.contentRect.width), h = Math.round(entry.contentRect.height);
+      const last = sizes.get(el);
+      sizes.set(el, [w, h]);
+      if (last === undefined) return;
+      if (Math.abs(w - last[0]) < 1 && !(Math.abs(h - last[1]) >= 1 && fills(el))) return;
       const name = el.getAttribute('data-draw');
       requestAnimationFrame(() => runEl(name, el));
     });
@@ -99,6 +102,7 @@
       if (spec === undefined) { run(name); return; }
       draws[name] = spec;
     },
+    fills,
     onData(fn) { try { fn(); } catch (err) { console.error(err); } },
     loader() {}, refresh() {}, params() { return {}; }, setParams() {}, resetParams() {}, setLink() {},
     async boot() {

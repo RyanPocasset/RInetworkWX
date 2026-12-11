@@ -112,8 +112,10 @@
       el.classList.remove('dash-skeleton');
       const o = opts();
       const w = Math.max(280, el.clientWidth);
-      const h = Math.round(Math.max(380, Math.min(w * 1.12, 780)));
-      el.style.height = h + 'px';
+      // in a fixed-height frame the map takes the height the page layout leaves it; otherwise its height follows its width
+      const fill = dash.fills && dash.fills(el);
+      el.style.height = fill ? '' : Math.round(Math.max(380, Math.min(w * 1.12, 780))) + 'px';
+      const h = fill ? Math.max(200, el.clientHeight) : parseFloat(el.style.height);
       [m.base, m.top].forEach((s) => s.attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`));
       m.base.selectAll('*').remove();
       m.top.selectAll('*').remove();
@@ -496,15 +498,14 @@
       latestBlock(el, s);
       const rec = RI.monthly(s.id);
       if (rec.status === 'ok') {
-        // the Monthly Station Data section sits above the map; the map-only embed links to the full page instead
-        const here = !!document.querySelector('#station-data') && !RI.embedded();
-        const go = mk('a', 'ri-btn', here ? 'Monthly Station Data ↑' : 'Monthly Station Data ↗');
-        if (!here) { go.href = './?station=' + encodeURIComponent(s.id) + '#station-data'; go.target = '_blank'; go.rel = 'noopener'; }
-        else {
-          go.href = '#station-data';
-          go.addEventListener('click', (e) => { e.preventDefault(); RI.scrollTo('#station-data'); });
-        }
-        el.appendChild(go);
+        // Monthly Station Data sits above the map on the full page, or in another frame on a page that embeds
+        // both; with neither, the button opens the full page
+        const where = RI.where('station-data');
+        const go = mk('a', 'ri-btn', 'Monthly Station Data ' + (where === 'here' ? '↑' : where ? RI.arrow('station-data') : '↗'));
+        go.href = RI.fullPage('station-data', s.id);
+        if (!where) { go.target = '_blank'; go.rel = 'noopener'; }
+        else go.addEventListener('click', (e) => { e.preventDefault(); RI.goTo('station-data', s.id); });
+        el.appendChild(mk('div', 'ri-go')).appendChild(go);
       }
     }
 

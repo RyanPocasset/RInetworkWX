@@ -2,13 +2,17 @@
 (static/) and the data files that build_data.py and build_monthly.py wrote. Produces:
 
   index.html             Rhode Island Climate Data, the public page with every section
-  weather-stations.html  for DEM's Weather Stations page: Monthly Station Data, Station Map, Current and
-                         Historical Station Coverage, Data Files, and Definitions, Methods, and Caveats
-  climate-maps.html      for DEM's Climate Maps page: Monthly State and County Maps
+  station-data.html, station-map.html, current-coverage.html, historical-coverage.html,
+  state-county-maps.html, data-files.html, definitions.html
+                         one section each, for an iframe with a fixed height (DEM's pages run no scripts): the
+                         section fills the frame, and frames from this site on the same page stay linked
+  weather-stations.html  for a page that can run the height script: Monthly Station Data, Station Map, Current
+                         and Historical Station Coverage, Data Files, and Definitions, Methods, and Caveats
+  climate-maps.html      the same for Monthly State and County Maps
   map.html               the station map and its panel only
   review.html            internal: DEM's station list checked against GHCN-Daily, the station table, the update log
 
-The embed pages have no page header and tell a parent page their height (see the README), so an iframe can
+weather-stations.html and climate-maps.html tell a parent page their height (see the README), so an iframe can
 grow to fit them.
 """
 import csv
@@ -46,6 +50,23 @@ PAGES = (
     ("review.html", "review.html", REVIEW, "", "Station list review | PPLT AGIKS",
      "Internal review: DEM's station list checked against GHCN-Daily.", '<meta name="robots" content="noindex">\n', None),
 )
+# One section per page, for an iframe with a fixed height: file, section, datasets, title, data credit.
+BLOCKS = (
+    ("station-data.html", "station-data", ("monthly_index", "stations"), "Monthly Station Data",
+     "NOAA NCEI GHCN-Daily and U.S. Climate Normals"),
+    ("station-map.html", "map", ("stations", "grid", "basemap", "annual", "monthly_index"), "Station Map",
+     "NOAA NCEI GHCN-Daily; USGS 3D Elevation Program; U.S. Census Bureau"),
+    ("current-coverage.html", "coverage", ("stations", "grid", "elev_hist"), "Current Station Coverage",
+     "NOAA NCEI GHCN-Daily; USGS 3D Elevation Program"),
+    ("historical-coverage.html", "history", ("stations", "annual"), "Historical Station Coverage",
+     "NOAA NCEI GHCN-Daily"),
+    ("state-county-maps.html", "statewide", ("climdiv", "counties", "basemap"), "Monthly State and County Maps",
+     "NOAA NCEI U.S. Climate Divisional Dataset (nClimDiv); U.S. Census Bureau"),
+    ("data-files.html", "downloads", (), "Data Files", "NOAA NCEI"),
+    ("definitions.html", "notes", ("monthly_index",), "Definitions, Methods, and Caveats", None),
+)
+BLOCK_CREDIT = ("<footer class='site-credit'>Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust{data} · "
+                "<a href='./' target='_blank' rel='noopener'>Rhode Island Climate Data &#8599;</a></footer>")
 # Posts the page's height to the page that embeds it, as {type: "rinetworkwx-height", page, height}.
 HEIGHT_SCRIPT = """<script>
 (function () {
@@ -77,6 +98,12 @@ def only_sections(page, ids):
         sys.exit(f"page has no section {missing}")
     scripts = page[page.index("<script src='core.js'>"):]
     return "<div class='ri'>\n" + "\n".join(blocks[i] for i in ids) + "</div>\n" + scripts
+
+
+def open_notes(page):
+    """The collapsible Definitions, Methods, and Caveats as an open section with a heading, for its own frame."""
+    return (page.replace("<details class='ri-notes' id='notes'>", "<section class='ri-sec ri-notes' id='notes'>")
+            .replace("<summary>", "<h2 class='ri-h2'>").replace("</summary>", "</h2>").replace("</details>", "</section>"))
 NUMERIC = {"ri_total", "ri_active", "ri_active_prcp", "ri_active_temp", "cocorahs_active", "temp_ge200",
            "pct_land_gt10_temp", "max_gap_km", "dem_land_in_ghcnd", "unlisted_n"}
 
@@ -93,15 +120,25 @@ def main():
               "when NOAA publishes new data. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust "
               "(Ryan Healey).</footer>")
     shell = (ROOT / "site" / "shell.html").read_text(encoding="utf-8")
+
+    def write(name, datasets, html_attr, body, title, desc, head, page, foot):
+        html = (shell.replace("{{DATASETS}}", json.dumps(datasets)).replace("{{HTML_ATTR}}", html_attr)
+                .replace("{{BODY_CLASS}}", body).replace("{{TITLE}}", title).replace("{{DESCRIPTION}}", desc)
+                .replace("{{HEAD_EXTRA}}", head).replace("{{PAGE}}", page).replace("{{FOOTER}}", foot))
+        (SITE / name).write_text(html, encoding="utf-8")
+
     for name, src, datasets, body, title, desc, head, sections in PAGES:
         page = (ROOT / "page" / src).read_text(encoding="utf-8")
         if sections:
             page = only_sections(page, sections)
             head += HEIGHT_SCRIPT % name.rsplit(".", 1)[0]
-        html = (shell.replace("{{DATASETS}}", json.dumps(datasets)).replace("{{BODY_CLASS}}", body)
-                .replace("{{TITLE}}", title).replace("{{DESCRIPTION}}", desc).replace("{{HEAD_EXTRA}}", head)
-                .replace("{{PAGE}}", page).replace("{{FOOTER}}", footer))
-        (SITE / name).write_text(html, encoding="utf-8")
+        write(name, datasets, "", body, title, desc, head, page, footer)
+    index = (ROOT / "page" / "index.html").read_text(encoding="utf-8")
+    for name, section, keys, title, credit in BLOCKS:
+        page = open_notes(only_sections(index, [section])) if section == "notes" else only_sections(index, [section])
+        foot = BLOCK_CREDIT.format(data=f". Data: {credit}" if credit else "")
+        write(name, {k: PUBLIC[k] for k in keys}, ' class="embed-block"', f"embed-page embed-block block-{section}",
+              f"{title} | Rhode Island Climate Data | PPLT AGIKS", DESCRIPTION, "", page, foot)
 
     for f in ("style.css", "core.js", "map.js", "charts.js", "tables.js", "climate.js"):
         shutil.copy(ROOT / "page" / f, SITE / f)
@@ -121,7 +158,7 @@ def main():
     write_json(DATA_OUT / "history.json", {"rows": rows, "meta": run_meta("build_site.py", [
         {"label": "Input", "value": "history/network_history.csv"}])})
     (SITE / ".nojekyll").write_text("")
-    print(f"site built in {SITE}: {', '.join(p[0] for p in PAGES)} ({len(rows)} history rows)")
+    print(f"site built in {SITE}: {', '.join(p[0] for p in PAGES + BLOCKS)} ({len(rows)} history rows)")
 
 
 if __name__ == "__main__":

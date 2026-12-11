@@ -6,7 +6,6 @@
     const q = new URLSearchParams(window.location.search);
     if (/^[A-Z0-9]{11}$/.test(q.get('station') || '')) RI.state.sel = q.get('station');
   } catch (e) { /* no query string support: keep the default station */ }
-  RI.embedded = () => document.body.classList.contains('embed-map');
   RI.KM_MI = 0.621371; // distances are computed in km and shown in miles
   // stations shown on the map and in the Monthly Station Data list: active, or temporarily out of service
   RI.listed = (s) => !!s && (s.status === 'Active' || s.out_of_service === true || s.out_of_service === 'true');
@@ -151,13 +150,105 @@
   };
   RI.tipHide = (tip) => { tip.style.opacity = '0'; };
 
-  RI.select = (id) => {
+  // ---------- linked frames
+  // On a page that embeds sections in their own iframes (DEM's pages), the frames from this site tell each other
+  // which sections they show and keep the selected station in step. A click that scrolls to another section on
+  // the full page scrolls to the frame that shows it instead, or opens the full page when no frame does.
+  const SECTIONS = ['station-data', 'map', 'coverage', 'history', 'statewide', 'downloads', 'notes'];
+  const shown = (id) => { const n = document.getElementById(id); return !!n && n.getClientRects().length > 0; };
+  const peers = new Map(); // frame window -> the sections it shows
+  const frames = () => {
+    try {
+      const p = window.parent;
+      return !p || p === window ? [] : Array.from({ length: p.length }, (_, i) => p[i]);
+    } catch (e) { return []; }
+  };
+  const send = (w, msg) => {
+    try { w.postMessage(Object.assign({ app: 'rinetworkwx' }, msg), window.location.origin); } catch (e) { /* frame gone */ }
+  };
+  const holder = (section) => { for (const [w, s] of peers) if (s.includes(section)) return w; return null; };
+  // where a section is: 'here', the window of the frame that shows it, or null
+  RI.where = (section) => (shown(section) ? 'here' : holder(section));
+  // the frame showing a section sits above (↑) or below (↓) this one
+  RI.arrow = (section) => {
+    const f = frames(), w = holder(section);
+    return w && f.indexOf(w) < f.indexOf(window) ? '↑' : '↓';
+  };
+  RI.fullPage = (section, id) => new URL('./?station=' + encodeURIComponent(id) + '#' + section, window.location.href).href;
+  // a short note at the foot of the frame; Safari won't let a frame scroll the page to another frame
+  let toastTimer = null;
+  RI.toast = (text) => {
+    let t = document.querySelector('.ri-toast');
+    if (!t) { t = document.createElement('div'); t.className = 'ri-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = text;
+    t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('is-on'), 6000);
+  };
+  const IN = { 'station-data': 'in Monthly Station Data', map: 'on the Station Map' };
+  // show a station in a section: on this page, in the frame that shows that section, or on the full page
+  RI.goTo = (section, id) => {
+    const w = RI.where(section);
+    if (w === 'here') { RI.select(id); RI.scrollTo('#' + section); }
+    else if (w) {
+      RI.select(id);
+      send(w, { t: 'show', id, section });
+      const S = dash.data('stations'), s = S.status === 'ok' ? S.data.find((r) => r.id === id) : null;
+      const up = RI.arrow(section) === '↑';
+      RI.toast(`Showing ${s ? s.name : id} ${IN[section] || ''}, ${up ? 'above ↑' : 'below ↓'}`);
+    } else window.open(RI.fullPage(section, id), '_blank', 'noopener');
+  };
+
+  RI.select = (id, fromFrame) => {
     RI.state.sel = id;
     dash.draw('detail');
     dash.draw('map');
     dash.draw('stdata');
+    if (!fromFrame) peers.forEach((s, w) => send(w, { t: 'select', id }));
   };
-  RI.scrollTo = (sel) => document.querySelectorAll(sel).forEach((n) => n.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  // scroll to a section and keep it there for a few seconds while sections above it redraw (a station's monthly
+  // file can arrive mid-scroll), until the reader scrolls or clicks
+  let settled = null;
+  RI.scrollTo = (sel) => {
+    const n = document.querySelector(sel);
+    if (!n) return;
+    if (settled) settled();
+    n.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!window.ResizeObserver) return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) { first = false; return; }
+      if (Math.abs(n.getBoundingClientRect().top) > 2) n.scrollIntoView({ block: 'start' });
+    });
+    const evs = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+    const stop = () => { ro.disconnect(); evs.forEach((e) => window.removeEventListener(e, stop, true)); clearTimeout(timer); settled = null; };
+    const timer = setTimeout(stop, 4000);
+    evs.forEach((e) => window.addEventListener(e, stop, true));
+    ro.observe(document.body);
+    settled = stop;
+  };
+
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (ev.origin !== window.location.origin || !m || m.app !== 'rinetworkwx' || !ev.source || ev.source === window) return;
+    const id = typeof m.id === 'string' && /^[A-Z0-9]{11}$/.test(m.id) ? m.id : null;
+    if (m.t === 'hello' || m.t === 'here') {
+      const known = peers.has(ev.source);
+      peers.set(ev.source, (Array.isArray(m.sections) ? m.sections : []).filter((s) => SECTIONS.includes(s)));
+      if (m.t === 'hello') send(ev.source, { t: 'here', sections: SECTIONS.filter(shown) });
+      if (!known) dash.draw('detail'); // the station panel's Monthly Station Data button
+    } else if (m.t === 'select' && id) {
+      if (id !== RI.state.sel) RI.select(id, true);
+    } else if (m.t === 'show' && id && SECTIONS.includes(m.section) && shown(m.section)) {
+      if (id !== RI.state.sel) RI.select(id, true);
+      document.getElementById(m.section).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  if (window.parent !== window) {
+    // once loaded, introduce this frame to the others on the page; frames that load later introduce themselves
+    const hello = () => frames().forEach((w) => { if (w !== window) send(w, { t: 'hello', sections: SECTIONS.filter(shown) }); });
+    if (document.readyState === 'complete') hello(); else window.addEventListener('load', hello);
+  }
 
   // ---------- calculations (readers see these in Sources)
   const kmBetween = (a, b) => {

@@ -76,7 +76,7 @@
           .concat(r.state && r.state !== 'RI' ? [{ text: 'Across the state line, so not drawn on the map', muted: true }] : [{ text: 'Click to find it on the map', muted: true }]));
       })
       .on('pointerleave', () => RI.tipHide(tip))
-      .on('click', (ev, r) => { if (r.state === 'RI') { RI.select(r.id); RI.scrollTo('#map'); } });
+      .on('click', (ev, r) => { if (r.state === 'RI') RI.goTo('map', r.id); });
     g.style('cursor', (r) => (r.state === 'RI' ? 'pointer' : 'default'));
   });
 
@@ -168,7 +168,10 @@
     const first = (id) => d3.min(by.get(id), (a) => +a.year);
     const list = st.filter((s) => by.has(s.id)).sort((a, b) => first(a.id) - first(b.id) || a.name.localeCompare(b.name));
     if (!list.length) { el.appendChild(fail()); return; }
-    const W = Math.max(260, el.clientWidth), rowH = W < 480 ? 12 : 14;
+    // in a fixed-height frame the rows stretch or shrink (11 to 16 px) to fill the chart's height
+    const W = Math.max(260, el.clientWidth);
+    const rowH = dash.fills && dash.fills(el) ? Math.max(11, Math.min(16, Math.floor((el.clientHeight - 28) / list.length)))
+      : W < 480 ? 12 : 14;
     const y0 = d3.min(ann, (a) => +a.year), y1 = d3.max(A.data, (a) => +a.year);
     const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img')
       .attr('aria-label', `Each station's record: share of days with ${temp ? 'temperature' : 'precipitation'} data each year`);
@@ -214,7 +217,7 @@
       .on('click', (ev) => {
         const [, my] = d3.pointer(ev, svg.node());
         const s = list[Math.floor(my / rowH)];
-        if (s && RI.listed(s) && document.querySelector('#map')) { RI.select(s.id); RI.scrollTo('#map'); }
+        if (s && RI.listed(s)) RI.goTo('map', s.id);
       });
   });
 })();

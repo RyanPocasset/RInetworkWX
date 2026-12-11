@@ -120,6 +120,7 @@
 
 /* ---------- monthly climate viewers (climate.js) */
 .cv { position: relative; }
+.cv-loading { opacity: 0.55; transition: opacity 0.15s; }
 .cv-msg { display: none; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0; }
 .cv-tiles { margin: 0 0 var(--cds-gap-sm); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .cv-tiles .ri-tile { padding: var(--cds-pad-md) var(--cds-pad-lg); }
@@ -187,7 +188,11 @@
 /* station panel additions */
 .ri-note-box { font-size: var(--cds-font-size-caption); line-height: 1.45; background: var(--color-bg); border-left: 3px solid var(--cds-chart-reference); padding: 6px 10px; margin: 0 0 var(--cds-gap-sm); border-radius: 0 4px 4px 0; }
 .ri-latest { margin: var(--cds-gap-sm) 0; padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); }
-.ri-detail > .ri-btn { margin: 0 0 var(--cds-gap-sm); }
+.ri-go { margin: 0 0 var(--cds-gap-sm); }
+.ri-toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); box-sizing: border-box;
+  padding: 7px 14px; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: var(--cds-font-size-caption);
+  line-height: 1.35; text-align: center; box-shadow: var(--cds-shadow-popover); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.ri-toast.is-on { opacity: 1; }
 
 @media print {
   .ri-controls, .ri-tip, .cv-periods, .cv-dl, .cv-step { display: none; }

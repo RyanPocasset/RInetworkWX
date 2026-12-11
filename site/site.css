@@ -20,3 +20,48 @@
 /* weather-stations.html and climate-maps.html: sections for DEM's pages, without the page header */
 .embed-page #dash-root { max-width: none; padding: 4px 8px 16px; }
 .embed-page .ri > :first-child { margin-top: 0; padding-top: 0; }
+
+/* station-data.html, station-map.html and the other one-section pages, each for an iframe with a fixed height.
+   From 640 px wide the section fills the frame: its map, table or chart takes whatever height the title, caption
+   and controls leave, and anything that still doesn't fit scrolls inside the section. Narrower, the page flows
+   and the frame scrolls. */
+.embed-block #dash-root { padding: 2px 8px 4px; }
+.embed-block .ri-sec { margin-top: 0; padding-top: 0; }
+.site-credit { margin-top: var(--cds-gap-sm); padding-top: 6px; border-top: 1px solid var(--color-border-line);
+  color: var(--color-fg-muted); font-size: 11px; line-height: 1.4; }
+.site-credit a { color: inherit; }
+@media (min-width: 640px) {
+  html.embed-block, html.embed-block body { height: 100%; }
+  .embed-block #dash-root { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+  .embed-block .ri { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .embed-block .ri-sec { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+  .embed-block .ri-sec > *, .embed-block .site-credit { flex: 0 0 auto; }
+  /* maps beside their panels */
+  .embed-block .ri-mapwrap { grid-template-columns: minmax(0, 1.45fr) minmax(250px, 1fr); }
+  /* the station map's legend runs across the top, over the map and the panel */
+  .embed-block #map > .ri-mapwrap { flex: 1 1 0; min-height: 380px; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; row-gap: 0; }
+  .embed-block #map .ri-mapcol { display: contents; }
+  .embed-block #map .ri-legend { grid-column: 1 / -1; grid-row: 1; }
+  .embed-block #map .ri-map { --dash-fill: 1; grid-column: 1; grid-row: 2; min-height: 280px; }
+  .embed-block #map .ri-detail { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; }
+  /* the panel's Monthly Station Data button stays in sight while the panel scrolls */
+  .embed-block #map .ri-go { position: sticky; bottom: calc(-1 * var(--cds-pad-lg)); z-index: 1; margin: 0 calc(-1 * var(--cds-pad-lg));
+    padding: 8px var(--cds-pad-lg) 12px; background: var(--color-panel); border-top: 1px solid var(--color-border-line); }
+  /* the county map's summary table wraps its cells to fit beside the map */
+  .embed-block #statewide .ri-mapwrap { grid-template-columns: minmax(0, 1fr) minmax(330px, 1fr); }
+  .embed-block #statewide .cv-sum th, .embed-block #statewide .cv-sum td { white-space: normal; padding: 6px; }
+  .embed-block #statewide .cv-sum td:first-child, .embed-block #statewide .cv-rank { min-width: 0; }
+  .embed-block #statewide .cv-sum td.num:not(.cv-depcell) { white-space: nowrap; }
+  /* the station table, and the state and county table, take the height left under their charts */
+  .embed-block .ri-sec > .cv { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .embed-block .cv > * { flex: 0 0 auto; }
+  .embed-block .cv > .cv-tablewrap { flex: 1 1 0; min-height: 160px; max-height: none; }
+  .embed-block .cv-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* each station's record: rows stretch to the frame */
+  .embed-block #history > .ri-card { flex: 1 1 0; min-height: 260px; display: flex; flex-direction: column; }
+  .embed-block #history > .ri-card > * { flex: 0 0 auto; }
+  .embed-block #history #gantt-chart { --dash-fill: 1; flex: 1 1 0; min-height: 160px; }
+  /* definitions scroll under their heading */
+  .embed-block #notes > .ri-dl-notes { flex: 1 1 0; min-height: 120px; overflow: auto; margin: 0; padding-right: 6px; }
+}
+@media (min-width: 720px) { .embed-block .cv-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
